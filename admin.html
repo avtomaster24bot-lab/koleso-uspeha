@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#fbf6ef"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=1"></head>
+<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=15"></head>
 <body style="background:var(--bg2)">
 <header class="top"><div class="wrap"><a class="logo" href="./"><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни · админка</a>
 <nav style="display:flex;gap:4px"><a class="kb-navlink" href="./" target="_blank">Сайт ↗</a><a class="kb-navlink" href="baza.html" target="_blank">База ↗</a><a class="kb-navlink" href="#" id="out" style="display:none">Выйти</a></nav></div></header>
@@ -17,6 +17,8 @@
 <div class="kb-pane on" id="p-keys"><div class="kb-g2">
 <div class="kb-box"><h3>Выдать новый ключ</h3><label>Кому / метка</label><input id="kLabel" placeholder="Например: Анна, Модуль 1 на месяц">
 <div class="kb-row"><div><label>Срок действия</label><select id="kDays"><option value="30">30 дней</option><option value="7">7 дней</option><option value="90">90 дней</option><option value="365">1 год</option><option value="0">бессрочно</option></select></div><div><label>или до даты</label><input type="date" id="kDate"></div></div>
+<label>Тип ключа</label>
+<div class="kb-row" style="margin-bottom:6px"><button type="button" class="btn sm" id="ktInst">⚡ Мгновенный (работает сразу, без публикации)</button><button type="button" class="btn ghost sm" id="ktStd">Обычный короткий ключ</button></div><div id="ktHint" class="kb-small" style="margin:0 0 12px"></div>
 <label>Что откроет ключ</label>
 <div class="kb-row" style="margin-bottom:10px"><button type="button" class="btn sm" id="scAll">Открыть всё</button><button type="button" class="btn ghost sm" id="scSel">Выбрать галочками</button></div>
 <div id="scBox" style="display:none"><div class="kb-small" style="margin:0 0 6px">Готовые наборы по тарифам:</div><div id="scBundles" class="kb-row" style="gap:6px;margin-bottom:10px"></div>
@@ -86,5 +88,5 @@
 <div class="kb-box"><h3>Сменить мастер-ключ</h3><p class="muted">Создаёт новый мастер-ключ и удаляет старый (после публикации). Обязательно сохраните новый!</p><button class="btn ghost" id="mRotate">Сгенерировать новый мастер-ключ</button><div id="mOut"></div></div>
 </div></div>
 </div></main>
-<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=1"></script><script src="assets/kb/common.js?v=1"></script><script src="assets/kb/vault.js?v=1"></script><script src="assets/kb/player.js?v=1"></script><script src="assets/kb/content.js?v=1"></script><script src="assets/kb/stories.js?v=1"></script><script src="assets/kb/admin.js?v=1"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=15"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=15"></script><script src="assets/kb/player.js?v=15"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin.js?v=15"></script>
 </body></html>

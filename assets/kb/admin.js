@@ -6,6 +6,8 @@
   let access = null, cek = null, data = null;
   const LS = (k, v) => v === undefined ? localStorage.getItem("ksj_" + k) || "" : localStorage.setItem("ksj_" + k, v);
   const issued = () => JSON.parse(LS("issued") || "{}");
+  const instLog = () => JSON.parse(LS("instant") || "[]");
+  const saveInst = (l) => LS("instant", JSON.stringify(l));
   function dirty(on) { $("#dirty").style.display = on ? "" : "none"; if (on) LS("dirty", "1"); }
 
   /* ---------- вход ---------- */
@@ -18,6 +20,7 @@
       const r = await V.open(access, $("#mk").value, "admin");
       if (!r.cek) { $("#merr").innerHTML = '<div class="kb-note">Неверный мастер-ключ</div>'; sessionStorage.removeItem("ksj_m"); return; }
       cek = r.cek; data = r.data; data.programs = data.programs || []; data.items = data.items || []; sessionStorage.setItem("ksj_m", $("#mk").value); $("#mk").value = "";
+      if (access.instant && access.instant.log) { try { const remote = await V.decryptJSON(cek, access.instant.log), l = instLog(), have = new Set(l.map((x) => x.jti)); remote.forEach((x) => { if (!have.has(x.jti)) l.push(x); }); saveInst(l); } catch (_) {} }
       $("#lock").style.display = "none"; $("#adm").style.display = ""; $("#out").style.display = ""; init();
     } catch (err) { $("#merr").innerHTML = '<div class="kb-note">Ошибка загрузки базы: ' + esc(err.message) + "</div>"; }
     finally { $("#mbtn").textContent = "Войти"; }
@@ -25,7 +28,7 @@
   $("#out").onclick = (e) => { e.preventDefault(); sessionStorage.removeItem("ksj_m"); location.reload(); };
   if (sessionStorage.getItem("ksj_m")) { $("#mk").value = sessionStorage.getItem("ksj_m"); $("#mf").requestSubmit(); }
 
-  async function persist() { access.payload = await V.encryptJSON(cek, data); await V.refreshScoped(access, cek, data); access.updated = new Date().toISOString(); LS("draft", JSON.stringify(access)); dirty(true); }
+  async function persist() { access.payload = await V.encryptJSON(cek, data); await V.refreshScoped(access, cek, data); await V.buildInstant(access, cek, data); access.instant.log = await V.encryptJSON(cek, instLog()); access.updated = new Date().toISOString(); LS("draft", JSON.stringify(access)); dirty(true); }
   const PG = () => Object.fromEntries(data.programs.map((p) => [p.id, p]));
 
   function init() {
@@ -49,7 +52,7 @@
   }
   function keyCard(key, entry) {
     const msg = clientMsg(key, entry), link = SITE + "baza.html?key=" + encodeURIComponent(key);
-    return '<div class="kb-keybox">' + esc(key) + '</div><div class="kb-row" style="margin-top:10px"><button class="btn ghost sm kl">🔗 Скопировать ссылку для входа</button><button class="btn ghost sm kk">📋 Скопировать ключ</button></div><label style="margin-top:12px">Сообщение клиенту</label><textarea class="cmsg" style="min-height:190px">' + esc(msg) + '</textarea><div class="kb-row"><button class="btn sm kc">📋 Скопировать сообщение</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://t.me/share/url?url=' + encodeURIComponent(SITE + "baza.html") + "&text=" + encodeURIComponent(msg) + '">Отправить в Telegram</a></div><p class="kb-small">Не забудьте опубликовать изменения (вкладка «Публикация»), иначе ключ не заработает на сайте.</p>' + "<!--" + esc(link) + "-->";
+    return '<div class="kb-keybox">' + esc(key) + '</div><div class="kb-row" style="margin-top:10px"><button class="btn ghost sm kl">🔗 Скопировать ссылку для входа</button><button class="btn ghost sm kk">📋 Скопировать ключ</button></div><label style="margin-top:12px">Сообщение клиенту</label><textarea class="cmsg" style="min-height:190px">' + esc(msg) + '</textarea><div class="kb-row"><button class="btn sm kc">📋 Скопировать сообщение</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://t.me/share/url?url=' + encodeURIComponent(SITE + "baza.html") + "&text=" + encodeURIComponent(msg) + '">Отправить в Telegram</a></div>' + (entry.instant ? '<div class="kb-note ok" style="margin-top:10px">⚡ Ключ и ссылка работают прямо сейчас — можно сразу отправлять клиенту (публиковать сайт не нужно).' + (LS("dirty") ? " Новые или изменённые материалы, которые ещё не опубликованы, клиент увидит после публикации." : "") + "</div>" : '<p class="kb-small">Не забудьте опубликовать изменения (вкладка «Публикация»), иначе ключ не заработает на сайте.</p>') + "<!--" + esc(link) + "-->";
   }
   function bindKC(root, key) {
     root.querySelector(".kc").onclick = () => { copy(root.querySelector(".cmsg").value); toast("Сообщение скопировано"); };
@@ -57,7 +60,17 @@
     root.querySelector(".kk").onclick = () => { copy(key); toast("Ключ скопирован"); };
   }
   function expiry() { if ($("#kDate").value) return $("#kDate").value; const d = +$("#kDays").value; if (!d) return null; const t = new Date(); t.setDate(t.getDate() + d); return t.toISOString().slice(0, 10); }
+  let kType = "instant";
+  function setType(t) { kType = t; $("#ktInst").className = "btn sm" + (t === "instant" ? "" : " ghost"); $("#ktStd").className = "btn sm" + (t === "std" ? "" : " ghost"); $("#ktHint").innerHTML = t === "instant" ? "⚡ Работает сразу после выдачи — публиковать не нужно." : "Короткий ключ вида KS-XXXX-XXXX-XXXX. Заработает после «🚀 Опубликовать изменения» (1–2 мин)."; }
+  if ($("#ktInst")) { $("#ktInst").onclick = () => setType("instant"); $("#ktStd").onclick = () => setType("std"); setType("instant"); }
   $("#kGen").onclick = async () => {
+    if (kType === "instant") {
+      const ids = scMode === "all" ? null : selIds(); if (ids && !ids.length) { $("#scHint").style.display = ""; return; }
+      const r = await V.makeInstant(cek, data, { all: !ids, ids: ids || [], label: $("#kLabel").value.trim() || "Клиент", expires: expiry() });
+      const l = instLog(); l.push(Object.assign({}, r.entry, { key: r.key })); saveInst(l);
+      $("#kOut").innerHTML = keyCard(r.key, r.entry); bindKC($("#kOut"), r.key); renderKeys(); $("#kLabel").value = ""; $("#scHint").style.display = "none"; toast("Ключ создан — работает сразу");
+      return;
+    }
     const key = V.genKey("KS"), meta = { label: $("#kLabel").value.trim() || "Клиент", role: "viewer", expires: expiry() };
     let entry;
     if (scMode === "all") entry = await V.wrap(cek, key, meta);
@@ -68,6 +81,7 @@
   $("#kRotate").onclick = async () => {
     if (!confirm("Отозвать ВСЕ клиентские ключи и создать новый общий?")) return;
     access.keys = access.keys.filter((k) => k.role === "admin");
+    if (access.instant) { const rv = new Set(access.instant.revoked || []); instLog().forEach((x) => rv.add(x.jti)); access.instant.revoked = [...rv]; }
     const key = V.genKey("KS"), entry = await V.wrap(cek, key, { label: $("#rLabel").value || "Общий ключ", role: "viewer", expires: null });
     access.keys.push(entry); const iss = issued(); iss[entry.id] = key; LS("issued", JSON.stringify(iss)); await persist();
     $("#rOut").innerHTML = keyCard(key, entry); bindKC($("#rOut"), key); renderKeys();
@@ -108,6 +122,13 @@
       const st = V.isExpired(k) ? ' <span class="kb-tag lk">истёк</span>' : "";
       return "<tr><td>" + esc(k.label) + st + "</td><td>" + (k.role === "admin" ? "👑 админ" : "клиент") + "</td><td>" + accessBadge(k) + "</td><td>" + esc(k.created || "") + "</td><td>" + (k.expires || "∞") + '</td><td class="kb-mono">' + (iss[k.id] && k.role !== "admin" ? '<a href="#" data-c="' + k.id + '">📋 сообщение</a>' : "—") + "</td><td>" + (k.role === "admin" ? "" : '<button class="btn ghost sm" data-r="' + k.id + '">Отозвать</button>') + "</td></tr>";
     }).join("");
+    const rv = new Set((access.instant && access.instant.revoked) || []);
+    $("#kTable").innerHTML += instLog().map((k) => {
+      const st = rv.has(k.jti) ? ' <span class="kb-tag lk">отозван</span>' : V.isExpired(k) ? ' <span class="kb-tag lk">истёк</span>' : "";
+      return "<tr><td>" + esc(k.label) + st + '</td><td>клиент <span class="kb-tag ok">⚡ мгновенный</span></td><td>' + accessBadge(k) + "</td><td>" + esc(k.created || "") + "</td><td>" + (k.expires || "∞") + '</td><td class="kb-mono"><a href="#" data-ic="' + k.jti + '">📋 сообщение</a></td><td>' + (rv.has(k.jti) ? "" : '<button class="btn ghost sm" data-ir="' + k.jti + '">Отозвать</button>') + "</td></tr>";
+    }).join("");
+    $$("#kTable [data-ir]").forEach((b) => b.onclick = async () => { if (!confirm("Отозвать мгновенный ключ? Отзыв вступит в силу после публикации.")) return; access.instant.revoked = [...new Set((access.instant.revoked || []).concat(b.dataset.ir))]; await persist(); renderKeys(); toast("Ключ отозван — нажмите «🚀 Опубликовать изменения»"); });
+    $$("#kTable [data-ic]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const k = instLog().find((x) => x.jti === a.dataset.ic); copy(clientMsg(k.key, k)); toast("Сообщение клиенту скопировано"); });
     $$("#kTable [data-r]").forEach((b) => b.onclick = async () => { if (!confirm("Отозвать ключ?")) return; access.keys = access.keys.filter((k) => k.id !== b.dataset.r); await persist(); renderKeys(); toast("Ключ отозван — опубликуйте изменения"); });
     $$("#kTable [data-c]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const k = access.keys.find((x) => x.id === a.dataset.c); copy(clientMsg(iss[k.id], k)); toast("Сообщение клиенту скопировано"); });
   }

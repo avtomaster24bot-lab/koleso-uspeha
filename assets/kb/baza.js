@@ -12,7 +12,7 @@
       const acc = await loadAccess(); const r = await V.open(acc, key, "viewer");
       if (r.data) { data = r.data; data.locked = data.locked || []; scoped = r.scoped; if ($("#remember").checked) localStorage.setItem(SK, key); if (location.search.includes("key=")) history.replaceState(null, "", location.pathname + location.hash); show(r.entry); return; }
       localStorage.removeItem(SK);
-      $("#kerr").innerHTML = '<div class="kb-note">' + (r.error === "expired" ? "Срок действия ключа истёк. Напишите Марине для продления — она пришлёт новый ключ." : "Ключ не подошёл. Проверьте написание или запросите новый ключ у Марины.") + "</div>";
+      $("#kerr").innerHTML = '<div class="kb-note">' + (r.error === "expired" ? "Срок действия ключа истёк. Напишите Марине для продления — она пришлёт новый ключ." : r.error === "revoked" ? "Этот ключ отозван. Напишите Марине, если это ошибка." : "Ключ не подошёл. Проверьте написание или запросите новый ключ у Марины.") + "</div>";
     } catch (e) { $("#kerr").innerHTML = '<div class="kb-note">Не удалось загрузить базу. Обновите страницу.</div>'; }
     finally { $("#kbtn").disabled = false; $("#kbtn").textContent = "Открыть базу"; }
   }
@@ -53,7 +53,7 @@
     $("#vClose").onclick = () => { $("#viewer").innerHTML = ""; history.replaceState(null, "", location.pathname); };
     $("#viewer").scrollIntoView({ behavior: "smooth" });
   }
-  $("#kf").onsubmit = (e) => { e.preventDefault(); tryKey($("#key").value); };
+  $("#kf").onsubmit = (e) => { e.preventDefault(); tryKey($("#key").value.trim()); };
   $("#q").oninput = (e) => { q = e.target.value.toLowerCase().trim(); list(); };
   $("#logout").onclick = (e) => { e.preventDefault(); localStorage.removeItem(SK); location.href = location.pathname; };
   $("#askKey").href = tgLink("Здравствуйте, Марина! Хочу получить ключ доступа к закрытой базе «Код счастливой жизни».");

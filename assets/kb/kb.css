@@ -66,3 +66,5 @@ canvas.kb-story{width:100%;max-width:360px;aspect-ratio:9/16;border-radius:18px;
 .kb-slots{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}.kb-slots button{border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:9px 14px;font:700 14px var(--sans);cursor:pointer}
 .kb-slots button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
 .kb-navlink{color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:10px;font-weight:600;font-size:15px}.kb-navlink:hover{background:var(--bg2)}
+
+.kb-keybox{word-break:break-all;overflow-wrap:anywhere}
