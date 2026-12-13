@@ -1,17 +1,17 @@
 {
  "v": 1,
- "updated": "2026-12-13T15:38:50.231Z",
+ "updated": "2026-12-13T15:53:51.207Z",
  "keys": [
   {
-   "id": "kmkGO7jEP",
-   "kid": "b9d24e",
+   "id": "knCmceOd",
+   "kid": "c76dd8",
    "created": "2026-12-13",
    "label": "Мастер-ключ (админ)",
    "role": "admin",
    "expires": null,
-   "salt": "25rM80T1fdUikMUsm9+ixw==",
-   "iv": "ho2Gp5AtC88amtFa",
-   "ct": "Abgaw8LINlL/Qiy9HRMBYzaG1AV8LhH+0ODtr0a0lCgKSkcPm/kRSddIygzb4rZ0"
+   "salt": "hHNDO0rGLj3+vAte0lluXQ==",
+   "iv": "ln9lDODEd1IeS88L",
+   "ct": "ucRdAxUtwmE2nPxwGpwt1Q6JCR+BCusf+cMSmSKg9bx/1VdKNHlVlGeOQbG7PKOP"
   },
   {
    "id": "kw8ZnVs7t",
