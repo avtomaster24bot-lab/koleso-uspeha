@@ -8,7 +8,9 @@
   const issued = () => JSON.parse(LS("issued") || "{}");
   const instLog = () => JSON.parse(LS("instant") || "[]");
   const saveInst = (l) => LS("instant", JSON.stringify(l));
-  function dirty(on) { $("#dirty").style.display = on ? "" : "none"; if (on) LS("dirty", "1"); }
+  function dirty(on) { $("#dirty").style.display = on ? "" : "none"; if (on) LS("dirty", "1"); else localStorage.removeItem("ksj_dirty"); }
+  function resetDraft() { if (!confirm("Отменить все неопубликованные изменения и вернуть версию с сайта?")) return; localStorage.removeItem("ksj_dirty"); localStorage.removeItem("ksj_draft"); dirty(false); location.reload(); }
+  if ($("#dirtyReset")) $("#dirtyReset").onclick = resetDraft; if ($("#pReset")) $("#pReset").onclick = resetDraft;
 
   /* ---------- вход ---------- */
   $("#mkToggle").onclick = () => { const i = $("#mk"), s = i.type === "password"; i.type = s ? "text" : "password"; $("#mkToggle").textContent = s ? "🙈" : "👁️"; i.focus(); };
