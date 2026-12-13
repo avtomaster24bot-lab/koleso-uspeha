@@ -1,0 +1,90 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админка — Код счастливой жизни</title><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#fbf6ef"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=1"></head>
+<body style="background:var(--bg2)">
+<header class="top"><div class="wrap"><a class="logo" href="./"><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни · админка</a>
+<nav style="display:flex;gap:4px"><a class="kb-navlink" href="./" target="_blank">Сайт ↗</a><a class="kb-navlink" href="baza.html" target="_blank">База ↗</a><a class="kb-navlink" href="#" id="out" style="display:none">Выйти</a></nav></div></header>
+<div id="lock" class="kb-lock" style="background:none"><div class="kb-box kb-lockcard"><span class="kb-mark big-mark"></span><h2>Вход для Марины</h2><p class="muted">Введите мастер-ключ.</p>
+<form id="mf"><div style="position:relative"><input id="mk" type="password" autocomplete="off" placeholder="Мастер-ключ" style="text-align:center;padding-right:44px"><button type="button" id="mkToggle" title="Показать ключ" style="position:absolute;right:8px;top:8px;background:none;border:0;cursor:pointer;font-size:18px;padding:6px">👁️</button></div><button class="btn" style="width:100%" id="mbtn">Войти</button></form><div id="merr"></div></div></div>
+<main id="adm" style="display:none"><div class="wrap" style="padding-bottom:60px">
+<div class="kb-tabs" id="tabs">
+<button data-p="keys" class="on">🔑 Ключи доступа</button><button data-p="base">🎬 Видео и база знаний</button><button data-p="plan">🗓 Контент-план</button><button data-p="gen">✍️ Генератор постов</button><button data-p="stories">📱 Stories 9:16</button><button data-p="video">🎞 Обработка видео</button><button data-p="pub">🚀 Публикация</button></div>
+<div id="dirty" class="kb-note" style="display:none">⚠️ Есть неопубликованные изменения. Откройте вкладку <b>«Публикация»</b> и нажмите «Опубликовать на GitHub» (или скачайте access.json).</div>
+
+<div class="kb-pane on" id="p-keys"><div class="kb-g2">
+<div class="kb-box"><h3>Выдать новый ключ</h3><label>Кому / метка</label><input id="kLabel" placeholder="Например: Анна, Модуль 1 на месяц">
+<div class="kb-row"><div><label>Срок действия</label><select id="kDays"><option value="30">30 дней</option><option value="7">7 дней</option><option value="90">90 дней</option><option value="365">1 год</option><option value="0">бессрочно</option></select></div><div><label>или до даты</label><input type="date" id="kDate"></div></div>
+<label>Что откроет ключ</label>
+<div class="kb-row" style="margin-bottom:10px"><button type="button" class="btn sm" id="scAll">Открыть всё</button><button type="button" class="btn ghost sm" id="scSel">Выбрать галочками</button></div>
+<div id="scBox" style="display:none"><div class="kb-small" style="margin:0 0 6px">Готовые наборы по тарифам:</div><div id="scBundles" class="kb-row" style="gap:6px;margin-bottom:10px"></div>
+<div class="kb-row" style="margin-bottom:8px"><button type="button" class="btn ghost sm" id="scPickAll" style="flex:0">Выбрать всё</button><button type="button" class="btn ghost sm" id="scNone" style="flex:0">Снять всё</button><b id="scCount" style="text-align:right"></b></div>
+<div id="scList" class="kb-scope"></div></div>
+<div id="scHint" class="kb-note" style="display:none">Отметьте галочкой хотя бы один материал — ключ откроет только отмеченное.</div>
+<button class="btn" id="kGen" style="width:100%">🔑 Сгенерировать ключ</button><div id="kOut" style="margin-top:16px"></div></div>
+<div class="kb-box"><h3>Сменить общий ключ</h3><p class="muted">Отзывает <b>все</b> клиентские ключи и создаёт один новый общий ключ с полным доступом. Мастер-ключ сохраняется.</p><input id="rLabel" placeholder="Метка, напр.: Общий ключ — январь"><button class="btn ghost" id="kRotate">Сменить общий ключ</button><div id="rOut" style="margin-top:16px"></div></div>
+</div><div class="kb-box" style="margin-top:22px"><h3>Действующие ключи</h3><div style="overflow:auto"><table id="kTable"></table></div><p class="kb-small">Ключи хранятся в базе только в зашифрованном виде. Сам ключ показывается при выдаче и остаётся в журнале этого браузера.</p></div></div>
+
+<div class="kb-pane" id="p-base"><div class="kb-g2" style="grid-template-columns:1fr 1.15fr">
+<div class="kb-box"><div class="kb-row"><h3 style="margin:0">Материалы базы</h3><select id="eFilter" style="max-width:260px;margin:0"></select></div><input id="eSearch" placeholder="🔍 Поиск" style="margin-top:12px"><div style="overflow:auto;max-height:720px"><table id="eTable"></table></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Программы / разделы</h3><div id="topicList"></div><div class="kb-row"><input id="tIcon" placeholder="🌙" style="max-width:70px;flex:0 0 70px"><input id="tTitle" placeholder="Новый раздел"><button class="btn ghost sm" id="tAdd" style="flex:0">+ Раздел</button></div></div>
+<div class="kb-box" id="videoForm"><h3 id="eFormTitle">🎬 Добавить видео в базу</h3><form id="eForm" class="kb-form"><input type="hidden" name="id">
+<label>Название</label><input name="title" required placeholder="Тренинг «Я вижу деньги» — запись 12.12">
+<div class="kb-row"><div><label>Программа / раздел</label><select name="program" id="eProg"></select></div><div><label>Длительность</label><input name="duration" placeholder="1:45:00"></div><div><label>Дата</label><input type="date" name="date"></div></div>
+<label>Ссылка на видео — Телебосс, YouTube, VK, Rutube, Kinescope, Google Drive, прямой .mp4 или videos/файл.mp4</label><div class="kb-row"><input name="src" id="eSrc" placeholder="https://..." style="flex:3;margin:0"><button type="button" class="btn ghost sm" id="ePrev" style="flex:0">👁 Предпросмотр</button></div>
+<div id="eSrcInfo" class="kb-small" style="margin:6px 0 10px"></div>
+<div id="ePlayer" style="margin-bottom:12px"></div>
+<label>Аудио (необязательно): assets/audio/….mp3 или ссылка</label><input name="audio" placeholder="assets/audio/modul-1.mp3">
+<label>Описание</label><textarea name="summary"></textarea><label>Что получит участник (каждый пункт с новой строки)</label><textarea name="points"></textarea>
+<label>Таймкоды (строка: 00:00 Описание)</label><textarea name="timecodes" class="kb-mono" placeholder="00:00 Вступление&#10;12:30 Практика"></textarea>
+<label>Материалы (строка: Название | ссылка)</label><textarea name="materials" placeholder="Рабочая тетрадь | https://..."></textarea>
+<button class="btn kb-btn-xl" type="submit" id="eSave">💾 Сохранить видео в базу</button>
+<div class="kb-row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="eNew">Очистить форму / новое видео</button><button class="btn ghost sm" type="button" id="eGoPub">🚀 Опубликовать изменения</button></div><div id="eMsg"></div></form>
+<details style="margin-top:18px"><summary><b>📁 У меня видеофайл на компьютере</b></summary>
+<p class="kb-small">Выберите файл — посмотрите его здесь же (файл никуда не отправляется, пока вы не нажмёте «Загрузить»).</p>
+<input type="file" id="vfFile" accept="video/*,audio/*"><div id="vfInfo" class="kb-small"></div><video id="vfPrev" controls style="display:none;width:100%;border-radius:12px;margin-top:8px"></video>
+<div class="kb-note">GitHub Pages не подходит для больших видео: файл в репозитории — максимум <b>100 МБ</b>, весь сайт — до 1 ГБ, а репозиторий публичный (файл доступен любому, кто знает прямую ссылку). Для записей тренингов лучше: <b>YouTube (доступ «по ссылке»)</b>, <b>Kinescope</b> (лучшая защита), <b>VK Видео</b> (приватно по ссылке), <b>Rutube</b> или <b>Google Drive</b> → затем вставьте ссылку в поле выше. Перед загрузкой можно добавить заставку и финал — вкладка «Обработка видео».</div>
+<div class="kb-row"><button type="button" class="btn ghost sm" id="vfUp">⬆️ Загрузить в репозиторий (videos/, до 95 МБ)</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://studio.youtube.com/">YouTube Studio ↗</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://drive.google.com/drive/my-drive">Google Drive ↗</a></div><div id="vfMsg"></div></details>
+</div></div></div>
+
+<div class="kb-pane" id="p-plan"><div class="kb-box"><h3>Контент-план на 4 недели (@koleso_uspeha)</h3><p class="muted">Темы недели — модули «Колеса успеха»; воронка: канал → закрытая база → диагностика и сессия. Нажмите «Пост →», чтобы получить готовый текст.</p><div style="overflow:auto"><table id="planTable"></table></div></div></div>
+
+<div class="kb-pane" id="p-gen"><div class="kb-g2">
+<div class="kb-box"><h3>Генератор постов</h3>
+<label>Формат</label><select id="gFormat"></select><label>Тема</label><select id="gTopic"></select><label>Материал из базы (необязательно)</label><select id="gItem"></select>
+<label>Когда (для анонса)</label><input id="gWhen" value="в четверг в 19:00 по МСК"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gCta" checked style="width:auto;margin:0"> добавлять ссылку на сайт</label>
+<div class="kb-row" style="margin-top:12px"><button class="btn" id="gGo">Сгенерировать</button><button class="btn ghost" id="gAgain">Другой вариант</button></div></div>
+<div class="kb-box"><h3>Готовый пост</h3><textarea id="gOut" style="min-height:360px"></textarea>
+<div class="kb-row"><button class="btn ghost" id="gCopy">📋 Копировать</button><button class="btn ghost" id="gSend">📤 Отправить в канал</button><button class="btn" id="gQueue">+ В очередь бота</button></div><div id="gMsg"></div></div></div>
+<div class="kb-box" style="margin-top:22px"><h3>Очередь автопостинга (content/queue.json)</h3><p class="muted">Скрипт <span class="kb-mono">bot/poster.py</span> (GitHub Actions) публикует только посты, отмеченные галочкой «одобрен», когда наступает их время. Без секрета TELEGRAM_BOT_TOKEN в репозитории ничего не публикуется.</p><div id="qList"></div><div class="kb-row"><button class="btn ghost" id="qDl">Скачать queue.json</button><button class="btn" id="qPub">Опубликовать очередь на GitHub</button></div></div></div>
+
+<div class="kb-pane" id="p-stories"><div class="kb-g2" style="grid-template-columns:1fr 380px">
+<div class="kb-box"><h3>Stories 1080×1920 — Telegram, Instagram, VK</h3><label>Шаблон</label><select id="sTpl"></select><label>Палитра</label><select id="sTheme"><option value="terracotta">Терракота</option><option value="cream">Тёплый крем</option><option value="mint">Мята</option></select>
+<label>Надзаголовок</label><input id="sKicker"><label>Заголовок</label><input id="sTitle"><label>Текст</label><textarea id="sText"></textarea><label>Подпись внизу</label><input id="sFooter">
+<div class="kb-row"><button class="btn" id="sDl">⬇️ Скачать PNG</button><button class="btn ghost" id="sQuote">Случайная цитата</button><button class="btn ghost" id="sSend">📤 В канал (фото)</button></div></div>
+<div><canvas class="kb-story" id="sCanvas"></canvas></div></div></div>
+
+<div class="kb-pane" id="p-video"><div class="kb-g2">
+<div class="kb-box"><h3>Заставка-визитка (начало записи)</h3><video src="assets/kb/brand/intro.mp4" controls preload="metadata" style="width:100%;border-radius:14px"></video><p><a href="assets/kb/brand/intro.mp4" download>Скачать intro.mp4</a> · <a href="assets/kb/brand/intro.png" download>intro.png</a></p></div>
+<div class="kb-box"><h3>Финальная карточка + музыкальная точка</h3><video src="assets/kb/brand/outro.mp4" controls preload="metadata" style="width:100%;border-radius:14px"></video><p><a href="assets/kb/brand/outro.mp4" download>Скачать outro.mp4</a> · <a href="assets/kb/brand/outro.png" download>outro.png</a> · <a href="assets/kb/brand/watermark.png" download>watermark.png</a></p></div></div>
+<div class="kb-box" style="margin-top:22px"><h3>Конструктор команды обработки записи</h3><p class="muted">Файл записи (Телебосс, Zoom и т.п.) → обрезка начала/конца → заставка + запись + финал с музыкой → водяной знак «© Марина Степанова».</p>
+<div class="kb-row"><div><label>Файл записи</label><input id="vIn" value="raw/trening.mp4"></div><div><label>Обрезать в начале (сек или мм:сс)</label><input id="vS" value="00:45"></div><div><label>Обрезать в конце (сек)</label><input id="vE" value="30"></div></div>
+<div class="kb-keybox kb-mono" id="vCmd" style="font-size:14px;text-align:left;white-space:pre-wrap"></div><p class="small">Пакетно: <span class="kb-mono">./scripts/process_video.sh --batch raw/ ready/ --start 45 --end 30</span>. Подробно — <a href="https://github.com/avtomaster24bot-lab/koleso-uspeha/blob/main/scripts/README-video.md" target="_blank" rel="noopener">инструкция</a>. Готовый файл загрузите на YouTube / Kinescope / Drive и сохраните ссылку во вкладке «Видео и база знаний».</p></div></div>
+
+<div class="kb-pane" id="p-pub"><div class="kb-g2">
+<div class="kb-box"><h3>Опубликовать изменения базы</h3><p>Ключи и каталог записываются в <span class="kb-mono">data/access.json</span> — только в зашифрованном виде.</p>
+<div class="kb-row"><button class="btn" id="pPub">🚀 Опубликовать на GitHub</button><button class="btn ghost" id="pDl">⬇️ Скачать access.json</button></div><div id="pMsg" style="margin-top:12px"></div>
+<p class="kb-small">Без токена: скачайте файл и загрузите его в репозиторий koleso-uspeha в папку <span class="kb-mono">data/</span> (Add file → Upload files). Сайт обновится за 1–2 минуты.</p></div>
+<div class="kb-box"><h3>Настройки (хранятся только в этом браузере)</h3>
+<label>GitHub токен (fine-grained, Contents: Read and write для koleso-uspeha)</label><input id="sGh" type="password" placeholder="github_pat_...">
+<label>Telegram Bot Token (бот — админ канала)</label><input id="sTok" type="password" placeholder="123456:ABC...">
+<label>Канал / chat_id</label><input id="sChat" value="@koleso_uspeha">
+<label>Chat ID Марины для уведомлений (тест)</label><input id="sMe" placeholder="например 123456789">
+<div class="kb-row"><button class="btn ghost" id="sSave">Сохранить</button><button class="btn ghost" id="sTest">Тест уведомления</button></div><div id="sMsg"></div></div>
+<div class="kb-box"><h3>Сменить мастер-ключ</h3><p class="muted">Создаёт новый мастер-ключ и удаляет старый (после публикации). Обязательно сохраните новый!</p><button class="btn ghost" id="mRotate">Сгенерировать новый мастер-ключ</button><div id="mOut"></div></div>
+</div></div>
+</div></main>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=1"></script><script src="assets/kb/common.js?v=1"></script><script src="assets/kb/vault.js?v=1"></script><script src="assets/kb/player.js?v=1"></script><script src="assets/kb/content.js?v=1"></script><script src="assets/kb/stories.js?v=1"></script><script src="assets/kb/admin.js?v=1"></script>
+</body></html>

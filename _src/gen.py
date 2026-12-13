@@ -9,7 +9,9 @@ from audio_scripts import SCRIPTS as AUDIO, BY_ID as AUDIO_BY_ID, BY_URL as AUDI
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # корень сайта (папка над _src)
 SITE = "https://avtomaster24bot-lab.github.io/koleso-uspeha/"
 VNUTRIKOD = "https://avtomaster24bot-lab.github.io/vnutrikod/"
-ASSET_V = "13"
+ASSET_V = "14"
+KB_V = "1"
+KB_MODAL = '''<div class="kb-modal" id="kbModal" role="dialog" aria-modal="true"><div class="kb-box"><button class="kb-x" id="kbClose" aria-label="Закрыть">×</button><div class="kb-path"><span></span><span></span><span></span></div><div id="kbOrderBody"></div></div></div>'''
 BRAND = "Код счастливой жизни"
 MARINA_TG = "https://t.me/MarinaNew"
 HOSTS = "Марина Степанова"
@@ -26,7 +28,7 @@ def miniurl(slug): return "mini/%s/" % slug
 
 def nav(root, active):
     items = [("", "Главная", "home"), ("navigator/", "ИИ-навигатор", "nav"), ("katalog/", "Тренинги", "cat"), ("koleso-uspeha/", "Программа", "prog"),
-             ("dlya-psihologov/", "Психологам", "psy"), ("individualno/", "Индивидуально", "ind"), ("vedushchie/", "Ведущая", "hosts"), ("otzyvy/", "Отзывы", "rev"), ("faq/", "Вопросы", "faq")]
+             ("dlya-psihologov/", "Психологам", "psy"), ("individualno/", "Индивидуально", "ind"), ("vedushchie/", "Ведущая", "hosts"), ("otzyvy/", "Отзывы", "rev"), ("faq/", "Вопросы", "faq"), ("baza.html", "🔑 База", "kb")]
     return "".join('<a href="%s%s"%s>%s</a>' % (root, u, ' class="on"' if k == active else "", t) for u, t, k in items)
 
 from urllib.parse import quote as _q
@@ -140,7 +142,7 @@ def audio_block(x, root, compact=False, link=False):
             '<audio preload="none" controls src="%s"></audio>%s%s</div></section>') % (
         " compact" if compact else "", x["id"], e(x["title"]), kick, mmss(m["duration"]), ttl, mmss(m["duration"]), src, src, nx, note)
 
-def layout(path, title, desc, body, active="", mcta=None, ogtitle=None, jsonld=None):
+def layout(path, title, desc, body, active="", mcta=None, ogtitle=None, jsonld=None, kb=False):
     depth = path.count("/")
     root = "../" * depth
     ax = AUDIO_BY_URL.get(path) or (AUDIO_BY_ID[AUDIO_EXTRA[path]] if path in AUDIO_EXTRA and path != "slushat/" else None)
@@ -153,6 +155,8 @@ def layout(path, title, desc, body, active="", mcta=None, ogtitle=None, jsonld=N
     full_title = title if BRAND in title else "%s — %s" % (title, BRAND)
     ld = ('<script type="application/ld+json">%s</script>' % json.dumps(jsonld, ensure_ascii=False)) if jsonld else ""
     m = ('<div class="mcta">%s</div>' % mcta) if mcta else ""
+    kb_css = ('<link rel="stylesheet" href="%sassets/kb/kb.css?v=%s">' % (root, KB_V)) if kb else ""
+    kb_js = (KB_MODAL + "".join('<script src="%sassets/kb/%s.js?v=%s"></script>' % (root, n, KB_V) for n in ("config", "common", "funnel"))) if kb else ""
     doc = f'''<!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -169,7 +173,7 @@ def layout(path, title, desc, body, active="", mcta=None, ogtitle=None, jsonld=N
 <link rel="icon" href="{root}assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="{root}assets/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
-<link rel="stylesheet" href="{root}assets/style.css?v={ASSET_V}">{a_css}{ld}
+<link rel="stylesheet" href="{root}assets/style.css?v={ASSET_V}">{a_css}{kb_css}{ld}
 </head><body>
 <header class="top"><div class="wrap">
 <a class="logo" href="{root}"><span class="logo-mark" aria-hidden="true"></span>{BRAND}</a>
@@ -180,13 +184,13 @@ def layout(path, title, desc, body, active="", mcta=None, ogtitle=None, jsonld=N
 <footer class="foot"><div class="wrap"><div class="cols">
 <div><h4>{BRAND}</h4><p>Трансформационные тренинги, мини-тренинги, Т-игры и индивидуальная работа. Онлайн, вживую.<br>Ведущая: {HOSTS}.</p></div>
 <div><h4>Тренинги</h4><ul><li><a href="{root}katalog/">Все тренинги</a></li><li><a href="{root}koleso-uspeha/">Программа «Колесо успеха»</a></li><li><a href="{root}katalog/?format=mini">Мини-тренинги</a></li><li><a href="{root}igra/lila/">Игра «Лила»</a></li><li><a href="{root}individualno/">Индивидуальная работа</a></li><li><a href="{root}diagnostika/">Диагностика</a></li></ul></div>
-<div><h4>Ещё</h4><ul><li><a href="{root}navigator/">ИИ-навигатор «Колесо успеха»</a></li><li><a href="{root}dlya-psihologov/">Для психологов и коучей</a></li><li><a href="{root}klub/">Закрытый клуб</a></li><li><a href="{root}otzyvy/">Отзывы</a></li><li><a href="{root}faq/">Вопросы и ответы</a></li><li><a href="https://avtomaster24bot-lab.github.io/vnutrikod/testy/koleso/">Бесплатный тест «Колесо баланса»</a></li></ul></div>
+<div><h4>Ещё</h4><ul><li><a href="{root}navigator/">ИИ-навигатор «Колесо успеха»</a></li><li><a href="{root}dlya-psihologov/">Для психологов и коучей</a></li><li><a href="{root}klub/">Закрытый клуб</a></li><li><a href="{root}otzyvy/">Отзывы</a></li><li><a href="{root}faq/">Вопросы и ответы</a></li><li><a href="{root}baza.html">Закрытая база записей</a></li><li><a href="https://avtomaster24bot-lab.github.io/vnutrikod/testy/koleso/">Бесплатный тест «Колесо баланса»</a></li></ul></div>
 <div><h4>Связаться</h4><ul><li><a href="https://t.me/MarinaNew" data-link="marinaTelegram" target="_blank" rel="noopener">Марина Степанова — Telegram @MarinaNew</a></li><li><a class="hidden" data-link="whatsapp" data-hide-empty target="_blank" rel="noopener">WhatsApp</a></li><li><a class="hidden" data-link="channelUrl" data-hide-empty target="_blank" rel="noopener">Telegram-канал</a></li><li><a class="hidden" data-link="vkUrl" data-hide-empty target="_blank" rel="noopener">ВКонтакте</a></li><li><a class="hidden" data-link="youtubeUrl" data-hide-empty target="_blank" rel="noopener">YouTube</a></li></ul></div>
 </div><p class="small" style="margin-top:28px;opacity:.7">Это не медицинская услуга: тренинги, тесты и ИИ-навигатор не заменяют медицинскую или психиатрическую помощь. <a href="{root}vazhno/">Куда обратиться в кризис</a>. <a href="{root}oferta/">Оферта</a> · <a href="{root}politika/">Политика персональных данных</a>.</p></div></footer>
 {m}
 {MODAL}
 <script src="{root}assets/config.js?v={ASSET_V}"></script><script src="{root}assets/app.js?v={ASSET_V}"></script>
-<script src="{root}assets/ai-widget.js?v={ASSET_V}"></script>{a_js}
+<script src="{root}assets/ai-widget.js?v={ASSET_V}"></script>{a_js}{kb_js}
 </body></html>'''
     fp = os.path.join(OUT, path, "index.html") if not path.endswith(".html") else os.path.join(OUT, path)
     os.makedirs(os.path.dirname(fp), exist_ok=True)
@@ -354,13 +358,33 @@ def home():
 <div class="btns"><a class="btn ghost" href="otzyvy/">Все отзывы</a></div>
 </div></section>
 
+<section class="section alt" id="dostup"><div class="wrap">
+<span class="kicker">Закрытая база записей · доступ по ключу</span><h2>Проходите тренинги в своём темпе</h2>
+<p class="lead">Записи модулей «Колеса успеха», мини-тренингов, марафонов, игры «Лила» и клуба — с тезисами, таймкодами и аудио-объяснениями. Можно открыть всю базу или только нужные программы.</p>
+<div class="kb-show" id="kb-show"></div>
+<h3 style="margin-top:34px">Как получить доступ — 3 шага</h3>
+<div class="kb-steps"><div class="kb-step"><b class="n">1</b><h3>Заявка</h3><p class="small muted">Выберите тариф и оставьте контакт в Telegram.</p></div><div class="kb-step"><b class="n">2</b><h3>Оплата</h3><p class="small muted">Kaspi, карта или платёжная ссылка — из любой страны. Нет реквизитов для вашей страны — Марина пришлёт.</p></div><div class="kb-step"><b class="n">3</b><h3>Ключ доступа</h3><p class="small muted">Марина пришлёт персональный ключ и ссылку для входа в <a href="baza.html">закрытую базу</a>.</p></div></div>
+<div class="kb-plans" id="kb-plans-base"></div>
+<p class="small muted" style="margin-top:14px">Уже есть ключ? <a href="baza.html">Войти в закрытую базу →</a></p>
+</div></section>
+
+<section class="section" id="zapis"><div class="wrap">
+<span class="kicker">Онлайн-запись</span><h2>Диагностика и индивидуальная работа с Мариной</h2>
+<p class="lead">Выберите формат, удобный день и время — Марина подтвердит встречу в Telegram. Время указано <span id="kbTz"></span>.</p>
+<div class="kb-plans" id="kb-plans-consult"></div>
+<div id="kbGcal" style="margin-top:26px"></div>
+<div class="kb-g2" style="margin-top:26px"><div class="kb-box"><div class="kb-row" style="margin-bottom:12px"><button class="btn ghost sm" id="kbPrev" type="button" style="flex:0">‹</button><b id="kbCalT" style="text-align:center"></b><button class="btn ghost sm" id="kbNext" type="button" style="flex:0">›</button></div><div class="kb-cal" id="kbCal"></div></div>
+<div class="kb-box"><h3 id="kbSlotT">Выберите день в календаре</h3><div class="kb-slots" id="kbSlots"></div>
+<form id="kbBook" class="kb-form"><label>Формат</label><select name="plan" id="kbBookPlan"></select><label>Имя</label><input name="name" required><label>Telegram или телефон</label><input name="contact" required placeholder="@username"><label>Коротко о запросе (необязательно)</label><textarea name="req"></textarea><button class="btn" style="width:100%">Записаться</button></form><div id="kbBookOk"></div></div></div>
+</div></section>
+
 <section class="section"><div class="wrap"><div class="band">
 <h2>Не знаете, с чего начать?</h2><p>Напишите нам — подскажем тренинг под ваш запрос и ближайшую дату.</p>
 <div class="btns" style="justify-content:center">{cta("podbor","","Подбор тренинга","Подобрать тренинг","btn light")}<a class="btn ghost" style="color:#fff;box-shadow:inset 0 0 0 2px #fff" href="faq/">Частые вопросы</a></div>
 </div></div></section>'''
     layout("", "Код счастливой жизни — трансформационные тренинги Марины Степановой",
            "Онлайн-тренинги, мини-тренинги и Т-игры: деньги, страхи, контроль, конфликты, проявленность и цели. Программа «Колесо успеха» — 6 модулей. Живые группы.",
-           body, "home", mcta=cta("podbor", "", "Подбор тренинга", "Подобрать тренинг"))
+           body, "home", mcta=cta("podbor", "", "Подбор тренинга", "Подобрать тренинг"), kb=True)
 
 # ------------------------------------------------------------------ CATALOG
 def catalog():

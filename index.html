@@ -14,12 +14,12 @@
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=13"><link rel="stylesheet" href="assets/audio.css?v=13">
+<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/audio.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=1">
 </head><body>
 <header class="top"><div class="wrap">
 <a class="logo" href=""><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни</a>
 <button class="burger" aria-label="Меню" aria-expanded="false">☰</button>
-<nav class="nav"><a href="" class="on">Главная</a><a href="navigator/">ИИ-навигатор</a><a href="katalog/">Тренинги</a><a href="koleso-uspeha/">Программа</a><a href="dlya-psihologov/">Психологам</a><a href="individualno/">Индивидуально</a><a href="vedushchie/">Ведущая</a><a href="otzyvy/">Отзывы</a><a href="faq/">Вопросы</a></nav>
+<nav class="nav"><a href="" class="on">Главная</a><a href="navigator/">ИИ-навигатор</a><a href="katalog/">Тренинги</a><a href="koleso-uspeha/">Программа</a><a href="dlya-psihologov/">Психологам</a><a href="individualno/">Индивидуально</a><a href="vedushchie/">Ведущая</a><a href="otzyvy/">Отзывы</a><a href="faq/">Вопросы</a><a href="baza.html">🔑 База</a></nav>
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
@@ -99,6 +99,26 @@
 <div class="btns"><a class="btn ghost" href="otzyvy/">Все отзывы</a></div>
 </div></section>
 
+<section class="section alt" id="dostup"><div class="wrap">
+<span class="kicker">Закрытая база записей · доступ по ключу</span><h2>Проходите тренинги в своём темпе</h2>
+<p class="lead">Записи модулей «Колеса успеха», мини-тренингов, марафонов, игры «Лила» и клуба — с тезисами, таймкодами и аудио-объяснениями. Можно открыть всю базу или только нужные программы.</p>
+<div class="kb-show" id="kb-show"></div>
+<h3 style="margin-top:34px">Как получить доступ — 3 шага</h3>
+<div class="kb-steps"><div class="kb-step"><b class="n">1</b><h3>Заявка</h3><p class="small muted">Выберите тариф и оставьте контакт в Telegram.</p></div><div class="kb-step"><b class="n">2</b><h3>Оплата</h3><p class="small muted">Kaspi, карта или платёжная ссылка — из любой страны. Нет реквизитов для вашей страны — Марина пришлёт.</p></div><div class="kb-step"><b class="n">3</b><h3>Ключ доступа</h3><p class="small muted">Марина пришлёт персональный ключ и ссылку для входа в <a href="baza.html">закрытую базу</a>.</p></div></div>
+<div class="kb-plans" id="kb-plans-base"></div>
+<p class="small muted" style="margin-top:14px">Уже есть ключ? <a href="baza.html">Войти в закрытую базу →</a></p>
+</div></section>
+
+<section class="section" id="zapis"><div class="wrap">
+<span class="kicker">Онлайн-запись</span><h2>Диагностика и индивидуальная работа с Мариной</h2>
+<p class="lead">Выберите формат, удобный день и время — Марина подтвердит встречу в Telegram. Время указано <span id="kbTz"></span>.</p>
+<div class="kb-plans" id="kb-plans-consult"></div>
+<div id="kbGcal" style="margin-top:26px"></div>
+<div class="kb-g2" style="margin-top:26px"><div class="kb-box"><div class="kb-row" style="margin-bottom:12px"><button class="btn ghost sm" id="kbPrev" type="button" style="flex:0">‹</button><b id="kbCalT" style="text-align:center"></b><button class="btn ghost sm" id="kbNext" type="button" style="flex:0">›</button></div><div class="kb-cal" id="kbCal"></div></div>
+<div class="kb-box"><h3 id="kbSlotT">Выберите день в календаре</h3><div class="kb-slots" id="kbSlots"></div>
+<form id="kbBook" class="kb-form"><label>Формат</label><select name="plan" id="kbBookPlan"></select><label>Имя</label><input name="name" required><label>Telegram или телефон</label><input name="contact" required placeholder="@username"><label>Коротко о запросе (необязательно)</label><textarea name="req"></textarea><button class="btn" style="width:100%">Записаться</button></form><div id="kbBookOk"></div></div></div>
+</div></section>
+
 <section class="section"><div class="wrap"><div class="band">
 <h2>Не знаете, с чего начать?</h2><p>Напишите нам — подскажем тренинг под ваш запрос и ближайшую дату.</p>
 <div class="btns" style="justify-content:center"><a href="https://t.me/MarinaNew?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%9C%D0%B0%D1%80%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D1%82%D1%80%D0%B5%D0%BD%D0%B8%D0%BD%D0%B3%20%D0%BF%D0%BE%D0%B4%20%D1%81%D0%B2%D0%BE%D0%B9%20%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81.%20%D0%9F%D0%BE%D0%B4%D1%81%D0%BA%D0%B0%D0%B6%D0%B8%D1%82%D0%B5%2C%20%D1%81%20%D1%87%D0%B5%D0%B3%D0%BE%20%D0%BB%D1%83%D1%87%D1%88%D0%B5%20%D0%BD%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20%D0%B8%20%D0%B1%D0%BB%D0%B8%D0%B6%D0%B0%D0%B9%D1%88%D0%B8%D0%B5%20%D0%B4%D0%B0%D1%82%D1%8B." class="btn light" target="_blank" rel="noopener" data-cta="podbor" data-group="" data-title="Подбор тренинга" data-head="Здравствуйте, Марина! Хочу подобрать тренинг под свой запрос." data-tail="Подскажите, с чего лучше начать и ближайшие даты." data-noprice>Подобрать тренинг</a><a class="btn ghost" style="color:#fff;box-shadow:inset 0 0 0 2px #fff" href="faq/">Частые вопросы</a></div>
@@ -106,7 +126,7 @@
 <footer class="foot"><div class="wrap"><div class="cols">
 <div><h4>Код счастливой жизни</h4><p>Трансформационные тренинги, мини-тренинги, Т-игры и индивидуальная работа. Онлайн, вживую.<br>Ведущая: Марина Степанова.</p></div>
 <div><h4>Тренинги</h4><ul><li><a href="katalog/">Все тренинги</a></li><li><a href="koleso-uspeha/">Программа «Колесо успеха»</a></li><li><a href="katalog/?format=mini">Мини-тренинги</a></li><li><a href="igra/lila/">Игра «Лила»</a></li><li><a href="individualno/">Индивидуальная работа</a></li><li><a href="diagnostika/">Диагностика</a></li></ul></div>
-<div><h4>Ещё</h4><ul><li><a href="navigator/">ИИ-навигатор «Колесо успеха»</a></li><li><a href="dlya-psihologov/">Для психологов и коучей</a></li><li><a href="klub/">Закрытый клуб</a></li><li><a href="otzyvy/">Отзывы</a></li><li><a href="faq/">Вопросы и ответы</a></li><li><a href="https://avtomaster24bot-lab.github.io/vnutrikod/testy/koleso/">Бесплатный тест «Колесо баланса»</a></li></ul></div>
+<div><h4>Ещё</h4><ul><li><a href="navigator/">ИИ-навигатор «Колесо успеха»</a></li><li><a href="dlya-psihologov/">Для психологов и коучей</a></li><li><a href="klub/">Закрытый клуб</a></li><li><a href="otzyvy/">Отзывы</a></li><li><a href="faq/">Вопросы и ответы</a></li><li><a href="baza.html">Закрытая база записей</a></li><li><a href="https://avtomaster24bot-lab.github.io/vnutrikod/testy/koleso/">Бесплатный тест «Колесо баланса»</a></li></ul></div>
 <div><h4>Связаться</h4><ul><li><a href="https://t.me/MarinaNew" data-link="marinaTelegram" target="_blank" rel="noopener">Марина Степанова — Telegram @MarinaNew</a></li><li><a class="hidden" data-link="whatsapp" data-hide-empty target="_blank" rel="noopener">WhatsApp</a></li><li><a class="hidden" data-link="channelUrl" data-hide-empty target="_blank" rel="noopener">Telegram-канал</a></li><li><a class="hidden" data-link="vkUrl" data-hide-empty target="_blank" rel="noopener">ВКонтакте</a></li><li><a class="hidden" data-link="youtubeUrl" data-hide-empty target="_blank" rel="noopener">YouTube</a></li></ul></div>
 </div><p class="small" style="margin-top:28px;opacity:.7">Это не медицинская услуга: тренинги, тесты и ИИ-навигатор не заменяют медицинскую или психиатрическую помощь. <a href="vazhno/">Куда обратиться в кризис</a>. <a href="oferta/">Оферта</a> · <a href="politika/">Политика персональных данных</a>.</p></div></footer>
 <div class="mcta"><a href="https://t.me/MarinaNew?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%9C%D0%B0%D1%80%D0%B8%D0%BD%D0%B0%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D1%82%D1%80%D0%B5%D0%BD%D0%B8%D0%BD%D0%B3%20%D0%BF%D0%BE%D0%B4%20%D1%81%D0%B2%D0%BE%D0%B9%20%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81.%20%D0%9F%D0%BE%D0%B4%D1%81%D0%BA%D0%B0%D0%B6%D0%B8%D1%82%D0%B5%2C%20%D1%81%20%D1%87%D0%B5%D0%B3%D0%BE%20%D0%BB%D1%83%D1%87%D1%88%D0%B5%20%D0%BD%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20%D0%B8%20%D0%B1%D0%BB%D0%B8%D0%B6%D0%B0%D0%B9%D1%88%D0%B8%D0%B5%20%D0%B4%D0%B0%D1%82%D1%8B." class="btn" target="_blank" rel="noopener" data-cta="podbor" data-group="" data-title="Подбор тренинга" data-head="Здравствуйте, Марина! Хочу подобрать тренинг под свой запрос." data-tail="Подскажите, с чего лучше начать и ближайшие даты." data-noprice>Подобрать тренинг</a></div>
@@ -124,6 +144,6 @@
 <p class="ok"></p>
 <p class="small muted">Всё проходит онлайн и только вживую — с Мариной Степановой.</p>
 </div></div>
-<script src="assets/config.js?v=13"></script><script src="assets/app.js?v=13"></script>
-<script src="assets/ai-widget.js?v=13"></script><script src="assets/audio.js?v=13"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/app.js?v=14"></script>
+<script src="assets/ai-widget.js?v=14"></script><script src="assets/audio.js?v=14"></script><div class="kb-modal" id="kbModal" role="dialog" aria-modal="true"><div class="kb-box"><button class="kb-x" id="kbClose" aria-label="Закрыть">×</button><div class="kb-path"><span></span><span></span><span></span></div><div id="kbOrderBody"></div></div></div><script src="assets/kb/config.js?v=1"></script><script src="assets/kb/common.js?v=1"></script><script src="assets/kb/funnel.js?v=1"></script>
 </body></html>

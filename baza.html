@@ -1,0 +1,24 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Закрытая база записей — Код счастливой жизни</title><meta name="description" content="Закрытая база записей тренингов, мини-тренингов и аудио Марины Степановой. Вход по персональному ключу доступа."><meta property="og:title" content="Закрытая база записей — Код счастливой жизни"><meta property="og:image" content="https://avtomaster24bot-lab.github.io/koleso-uspeha/assets/og.png?v=4">
+<meta name="theme-color" content="#fbf6ef"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=1"></head>
+<body>
+<header class="top"><div class="wrap"><a class="logo" href="./"><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни</a>
+<nav style="display:flex;gap:4px"><a class="kb-navlink" href="./">← На сайт</a><a class="kb-navlink" href="#" id="logout" style="display:none">Выйти</a></nav></div></header>
+<div id="lock" class="kb-lock"><div class="kb-box kb-lockcard">
+<span class="kb-mark big-mark"></span><h2>Вход в закрытую базу</h2>
+<p class="muted">Введите персональный ключ доступа, который вы получили от Марины после оплаты.</p>
+<form id="kf"><input id="key" class="kb-key" autocomplete="off" placeholder="KS-XXXX-XXXX-XXXX"><label style="display:flex;gap:8px;align-items:center;justify-content:center;font-weight:500"><input type="checkbox" id="remember" style="width:auto;margin:0" checked> запомнить на этом устройстве</label>
+<button class="btn" style="width:100%;margin-top:12px" id="kbtn">Открыть базу</button></form><div id="kerr"></div>
+<p class="small" style="margin-top:18px">Нет ключа? <a href="./#dostup">Выбрать тариф</a> · <a id="askKey" target="_blank" rel="noopener" href="https://t.me/MarinaNew">Написать Марине</a></p></div></div>
+<main id="app" style="display:none"><section class="section" style="padding-top:34px"><div class="wrap">
+<div class="kb-row" style="align-items:flex-end"><div style="flex:2"><span class="kicker" id="who"></span><h1 style="font-size:clamp(30px,5vw,48px);margin:0">Закрытая база записей</h1><p class="muted" id="access" style="margin:6px 0 0"></p></div>
+<div style="flex:0 0 280px"><input id="q" class="kb-in" placeholder="🔍 Поиск по базе" style="margin:0"></div></div>
+<div class="kb-chips" id="chips"></div>
+<div id="viewer"></div>
+<div class="kb-grid" id="list"></div></div></section></main>
+<footer class="foot"><div class="wrap"><p class="small">© <span id="yr"></span> Марина Степанова · Код счастливой жизни. Все записи — авторский материал Марины Степановой. Распространение, запись экрана и передача ключа третьим лицам запрещены.</p></div></footer>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=1"></script><script src="assets/kb/common.js?v=1"></script><script src="assets/kb/vault.js?v=1"></script><script src="assets/kb/player.js?v=1"></script><script src="assets/kb/baza.js?v=1"></script>
+</body></html>

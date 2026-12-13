@@ -205,3 +205,5 @@ mark.ph{background:#fff4c2;color:#5a4a12;padding:0 .25em;border-radius:3px;font-
   .hero h1{font-size:1.7rem;line-height:1.25}
   .mcta{left:12px;right:12px;width:auto}
 }
+/* шапка: 10 пунктов меню помещаются на ноутбуках */
+@media (min-width:1101px) and (max-width:1380px){.nav a{padding:8px 6px;font-size:14px}.logo{font-size:17px}}
