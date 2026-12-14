@@ -3,7 +3,7 @@
   const { C, esc, toast, copy, plural } = window.KB, V = window.KBVault, K = window.KBContent, S = window.KBStories;
   const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
   const SITE = "https://" + C.github.owner + ".github.io/" + C.github.repo + "/";
-  let access = null, cek = null, data = null;
+  let access = null, cek = null, data = null, recoveryLogin = false, recUsedId = "";
   const LS = (k, v) => v === undefined ? localStorage.getItem("ksj_" + k) || "" : localStorage.setItem("ksj_" + k, v);
   const issued = () => JSON.parse(LS("issued") || "{}");
   const instLog = () => JSON.parse(LS("instant") || "[]");
@@ -14,14 +14,16 @@
 
   /* ---------- вход ---------- */
   $("#mkToggle").onclick = () => { const i = $("#mk"), s = i.type === "password"; i.type = s ? "text" : "password"; $("#mkToggle").textContent = s ? "🙈" : "👁️"; i.focus(); };
+  let recMode = false;
+  $("#recLink").onclick = (e) => { e.preventDefault(); recMode = !recMode; $("#lockTitle").textContent = recMode ? "Вход по коду восстановления" : "Вход для Марины"; $("#lockHint").textContent = recMode ? "Введите один из резервных кодов вида REC-XXXX-XXXX-XXXX, которые вы сохранили в админке." : "Введите мастер-ключ."; $("#mk").placeholder = recMode ? "REC-XXXX-XXXX-XXXX" : "Мастер-ключ"; $("#recLink").textContent = recMode ? "← Вернуться ко входу по мастер-ключу" : "Забыли мастер-ключ? Войти по коду восстановления"; $("#merr").innerHTML = ""; $("#mk").focus(); };
   $("#mf").onsubmit = async (e) => {
     e.preventDefault(); $("#mbtn").textContent = "Проверяем…";
     try {
       access = await (await fetch(C.accessFile + "?v=" + Date.now())).json();
       const draft = LS("draft"); if (draft) { try { const d = JSON.parse(draft); if (d.updated >= (access.updated || "")) access = d; } catch (_) {} }
       const r = await V.open(access, $("#mk").value, "admin");
-      if (!r.cek) { $("#merr").innerHTML = '<div class="kb-note">Неверный мастер-ключ</div>'; sessionStorage.removeItem("ksj_m"); return; }
-      cek = r.cek; data = r.data; data.programs = data.programs || []; data.items = data.items || []; sessionStorage.setItem("ksj_m", $("#mk").value); $("#mk").value = "";
+      if (!r.cek) { $("#merr").innerHTML = '<div class="kb-note">' + (recMode ? "Неверный код восстановления. Проверьте написание (регистр и дефисы не важны)." : "Неверный мастер-ключ") + "</div>"; sessionStorage.removeItem("ksj_m"); return; }
+      cek = r.cek; data = r.data; data.programs = data.programs || []; data.items = data.items || []; recoveryLogin = !!(r.entry && r.entry.recovery); recUsedId = recoveryLogin ? r.entry.id : ""; sessionStorage.setItem("ksj_m", $("#mk").value); $("#mk").value = "";
       if (access.instant && access.instant.log) { try { const remote = await V.decryptJSON(cek, access.instant.log), l = instLog(), have = new Set(l.map((x) => x.jti)); remote.forEach((x) => { if (!have.has(x.jti)) l.push(x); }); saveInst(l); } catch (_) {} }
       $("#lock").style.display = "none"; $("#adm").style.display = ""; $("#out").style.display = ""; init();
     } catch (err) { $("#merr").innerHTML = '<div class="kb-note">Ошибка загрузки базы: ' + esc(err.message) + "</div>"; }
@@ -33,10 +35,81 @@
   async function persist() { access.payload = await V.encryptJSON(cek, data); await V.refreshScoped(access, cek, data); await V.buildInstant(access, cek, data); access.instant.log = await V.encryptJSON(cek, instLog()); access.updated = new Date().toISOString(); LS("draft", JSON.stringify(access)); dirty(true); }
   const PG = () => Object.fromEntries(data.programs.map((p) => [p.id, p]));
 
+
+  /* ---------- свои ключи и резервные коды восстановления ---------- */
+  const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", RC_COUNT = 8;
+  function genRecovery() { const r = crypto.getRandomValues(new Uint8Array(12)); let s = "REC"; for (let i = 0; i < 12; i++) { if (i % 4 === 0) s += "-"; s += ALPH[r[i] % 32]; } return s; }
+  function strength(k) {
+    const n = V.norm(k), L = n.length; if (!L) return { lvl: -1 };
+    const pool = /^[0-9]+$/.test(n) ? 10 : /^[A-Z]+$/.test(n) ? 26 : 36, uniq = new Set(n).size; let bits = Math.round(Math.min(L, uniq * 3) * Math.log2(pool));
+    const weak = /^(.)\1+$/.test(n) || "0123456789".includes(n) || "ABCDEFGHIJKLMNOPQRSTUVWXYZ".includes(n) || "QWERTYUIOPASDFGHJKLZXCVBNM".includes(n) || /(PASSWORD|PAROL|ADMIN|MARINA|KOLESO|QWERTY|12345)/.test(n);
+    if (weak) bits = Math.min(bits, 25);
+    const lvl = bits < 40 ? 0 : bits < 55 ? 1 : bits < 75 ? 2 : 3, names = ["слабый", "средний", "хороший", "отличный"], col = ["#c0392b", "#b9770e", "#2e7d32", "#1b5e20"];
+    return { lvl, bits, html: 'Надёжность: <b style="color:' + col[lvl] + '">' + names[lvl] + "</b> (≈" + bits + " бит)" + (weak ? " — слишком предсказуемый ключ" : "") + (lvl < 2 ? ". Лучше 12+ знаков, без слов и последовательностей" : "") + "." };
+  }
+  /* as: "viewer" — общий ключ; "admin" — мастер-ключ. Возвращает текст ошибки или "" */
+  async function ownProblem(cand, confirmVal, as) {
+    if (cand !== confirmVal) return "Ключ и подтверждение не совпадают.";
+    if (V.isInstant(cand) || /^KS1/.test(V.norm(cand))) return "Ключ не должен начинаться с KS1 — так начинаются мгновенные ключи клиентов.";
+    const n = V.norm(cand);
+    if (n.length < 8) return "Слишком короткий ключ: после нормализации (заглавные A–Z и цифры 0–9) получилось " + n.length + " знаков, нужно минимум 8. Пробелы, знаки препинания и кириллица не учитываются.";
+    const hit = as === "viewer" ? await V.open(access, cand, "admin") : await V.open(access, cand);
+    if (hit.cek) return as === "viewer" ? "Этот ключ совпадает с мастер-ключом или резервным кодом — выберите другой." : "Этот ключ уже используется (как общий ключ, мастер-ключ или резервный код) — выберите другой.";
+    return "";
+  }
+  function bindOwn(p) {
+    const inp = $("#" + p + "Key"), hint = $("#" + p + "Hint");
+    $("#" + p + "Toggle").onclick = () => { const show = inp.type === "password"; inp.type = $("#" + p + "Key2").type = show ? "text" : "password"; $("#" + p + "Toggle").textContent = show ? "🙈" : "👁️"; inp.focus(); };
+    inp.oninput = () => {
+      const v = inp.value, n = V.norm(v); if (!v) { hint.innerHTML = ""; return; }
+      const stripped = v.replace(/\s/g, "").length - n.length, s = strength(v);
+      hint.innerHTML = (n.length < 8 ? '<b style="color:#c0392b">Нужно минимум 8 знаков (учтено ' + n.length + ").</b> " : "") + (stripped > 0 ? "Не учитывается символов: " + stripped + " (кириллица и знаки игнорируются). " : "") + (s.html || "");
+    };
+  }
+  async function setMaster(key) {
+    access.keys = access.keys.filter((k) => (k.role !== "admin" || k.recovery) && !(recUsedId && k.id === recUsedId));
+    access.keys.unshift(await V.wrap(cek, key, { label: "Мастер-ключ (админ)", role: "admin", expires: null }));
+    const hadUsed = !!recUsedId; recUsedId = ""; recoveryLogin = false; $("#recBanner").style.display = "none";
+    await persist(); sessionStorage.setItem("ksj_m", key); renderKeys(); renderRecovery(); return hadUsed;
+  }
+  function renderRecovery() {
+    const rc = access.keys.filter((k) => k.recovery);
+    $("#rcTable").innerHTML = rc.length ? "<tr><th>Код</th><th>Создан</th><th></th></tr>" + rc.map((k) => "<tr><td>" + esc(k.label) + (k.id === recUsedId ? ' <span class="kb-tag lk">использован</span>' : "") + "</td><td>" + esc(k.created || "") + '</td><td><button class="btn ghost sm" data-rcr="' + k.id + '">Отозвать</button></td></tr>').join("") : '<tr><td class="kb-small">Резервных кодов пока нет.</td></tr>';
+    $$("#rcTable [data-rcr]").forEach((b) => b.onclick = async () => { if (!confirm("Отозвать этот резервный код? Отзыв заработает после публикации.")) return; access.keys = access.keys.filter((k) => k.id !== b.dataset.rcr); await persist(); renderRecovery(); renderKeys(); toast("Код отозван — опубликуйте изменения"); });
+  }
+  function recoveryText(codes) {
+    return "РЕЗЕРВНЫЕ КОДЫ ВОССТАНОВЛЕНИЯ — админка «Код счастливой жизни»\nСоздано: " + new Date().toLocaleString("ru-RU") + "\nАдминка: " + SITE + "admin.html\n\n" + codes.map((c, i) => "Код " + (i + 1) + ":  " + c).join("\n") +
+      "\n\nКак пользоваться: на экране входа нажмите «Забыли мастер-ключ? Войти по коду восстановления» и введите любой код. Каждый код — полный вход администратора.\nХраните лист отдельно от компьютера. Не фотографируйте и не отправляйте в мессенджеры.\nПосле входа по коду сразу задайте новый мастер-ключ.\n";
+  }
+  function initSecurity() {
+    bindOwn("cu"); bindOwn("mc");
+    $("#mcApply").onclick = async () => {
+      const cand = $("#mcKey").value.trim(), msg = $("#mcMsg"), prob = await ownProblem(cand, $("#mcKey2").value.trim(), "admin");
+      if (prob) { msg.innerHTML = '<div class="kb-note">' + esc(prob) + "</div>"; return; }
+      const s = strength(cand); if (s.lvl === 0 && !confirm("Ключ получился слабым (≈" + s.bits + " бит). Всё равно применить?")) return;
+      if (!confirm("Установить этот мастер-ключ? Прежний мастер-ключ перестанет работать после публикации. Резервные коды сохранятся.")) return;
+      const used = await setMaster(cand); $("#mcKey").value = ""; $("#mcKey2").value = ""; $("#mcHint").textContent = "";
+      msg.innerHTML = '<div class="kb-note ok">Мастер-ключ применён в черновике' + (used ? ", использованный резервный код удалён" : "") + ". <b>Чтобы он заработал на сайте, нажмите «🚀 Опубликовать на GitHub»</b> (или скачайте access.json). Запомните ключ: регистр, пробелы и кириллица в нём не учитываются.</div>";
+    };
+    $("#recGo").onclick = () => { openTab("pub"); $("#mcKey").scrollIntoView({ behavior: "smooth", block: "center" }); $("#mcKey").focus(); };
+    if (recoveryLogin) $("#recBanner").style.display = "";
+    renderRecovery();
+    $("#rcGen").onclick = async () => {
+      if (access.keys.some((k) => k.recovery) && !confirm("Старые резервные коды будут заменены и перестанут работать после публикации. Продолжить?")) return;
+      access.keys = access.keys.filter((k) => !k.recovery); recUsedId = ""; const codes = [];
+      for (let i = 1; i <= RC_COUNT; i++) { const code = genRecovery(); codes.push(code); access.keys.push(await V.wrap(cek, code, { label: "Код восстановления " + i, role: "admin", recovery: true, expires: null })); }
+      await persist(); renderRecovery(); renderKeys();
+      $("#rcOut").innerHTML = '<div class="kb-note"><b>Сохраните коды сейчас — повторно они не покажутся.</b></div><div id="rcCodes">' + codes.map((c) => '<div class="kb-keybox" style="margin-top:8px">' + esc(c) + "</div>").join("") + '</div><div class="kb-row" style="margin-top:12px"><button class="btn sm" id="rcCopy">📋 Скопировать</button><button class="btn ghost sm" id="rcDl">⬇️ Скачать .txt</button><button class="btn ghost sm" id="rcPrint">🖨 Распечатать</button></div><div class="kb-note">Коды заработают на сайте только после <b>«🚀 Опубликовать на GitHub»</b> (или скачайте access.json и загрузите в репозиторий).</div>';
+      const txt = recoveryText(codes);
+      $("#rcCopy").onclick = () => { copy(txt); toast("Коды скопированы"); };
+      $("#rcDl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "koleso-recovery-codes-" + new Date().toISOString().slice(0, 10) + ".txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+      $("#rcPrint").onclick = () => { const w = window.open("", "_blank"); if (!w) { toast("Разрешите всплывающие окна для печати"); return; } w.document.write('<html><head><meta charset="utf-8"><title>Резервные коды</title></head><body style="font:16px/1.6 sans-serif;padding:30px"><pre style="font:18px/1.7 monospace;white-space:pre-wrap">' + esc(txt) + "</pre></body></html>"); w.document.close(); w.focus(); w.print(); };
+    };
+  }
   function init() {
     $$("#tabs button").forEach((b) => b.onclick = () => openTab(b.dataset.p));
     if (LS("dirty")) dirty(true);
-    renderKeys(); renderItems(); renderPlan(); initGen(); initStories(); initVideo(); initPub(); renderQueue(); initBundles();
+    renderKeys(); renderItems(); renderPlan(); initGen(); initStories(); initVideo(); initPub(); renderQueue(); initBundles(); initSecurity();
   }
   function openTab(p) { $$("#tabs button").forEach((x) => x.classList.toggle("on", x.dataset.p === p)); $$(".kb-pane").forEach((x) => x.classList.toggle("on", x.id === "p-" + p)); if (p === "stories") drawStory(); }
 
@@ -81,11 +154,14 @@
     $("#kOut").innerHTML = keyCard(key, entry); bindKC($("#kOut"), key); renderKeys(); $("#kLabel").value = ""; $("#scHint").style.display = "none"; toast("Ключ создан");
   };
   $("#kRotate").onclick = async () => {
-    if (!confirm("Отозвать ВСЕ клиентские ключи и создать новый общий?")) return;
+    const own = $("#cuKey").value.trim(); $("#cuMsg").innerHTML = "";
+    if (own) { const prob = await ownProblem(own, $("#cuKey2").value.trim(), "viewer"); if (prob) { $("#cuMsg").innerHTML = '<div class="kb-note">' + esc(prob) + "</div>"; return; } }
+    if (!confirm(own ? "Отозвать ВСЕ клиентские ключи и установить ваш общий ключ?" : "Отозвать ВСЕ клиентские ключи и создать новый общий?")) return;
     access.keys = access.keys.filter((k) => k.role === "admin");
     if (access.instant) { const rv = new Set(access.instant.revoked || []); instLog().forEach((x) => rv.add(x.jti)); access.instant.revoked = [...rv]; }
-    const key = V.genKey("KS"), entry = await V.wrap(cek, key, { label: $("#rLabel").value || "Общий ключ", role: "viewer", expires: null });
+    const key = own || V.genKey("KS"), entry = await V.wrap(cek, key, { label: $("#rLabel").value || (own ? "Общий ключ (свой)" : "Общий ключ"), role: "viewer", expires: null });
     access.keys.push(entry); const iss = issued(); iss[entry.id] = key; LS("issued", JSON.stringify(iss)); await persist();
+    if (own) { $("#cuKey").value = ""; $("#cuKey2").value = ""; $("#cuHint").textContent = ""; $("#cuMsg").innerHTML = '<div class="kb-note ok">Ваш общий ключ установлен в черновике. Чтобы он заработал на сайте, нажмите «🚀 Опубликовать на GitHub» (вкладка «Публикация»).</div>'; }
     $("#rOut").innerHTML = keyCard(key, entry); bindKC($("#rOut"), key); renderKeys();
   };
   function accessBadge(k) {
@@ -122,7 +198,7 @@
     const iss = issued();
     $("#kTable").innerHTML = "<tr><th>Метка</th><th>Роль</th><th>Доступ</th><th>Выдан</th><th>До</th><th>Ключ</th><th></th></tr>" + access.keys.map((k) => {
       const st = V.isExpired(k) ? ' <span class="kb-tag lk">истёк</span>' : "";
-      return "<tr><td>" + esc(k.label) + st + "</td><td>" + (k.role === "admin" ? "👑 админ" : "клиент") + "</td><td>" + accessBadge(k) + "</td><td>" + esc(k.created || "") + "</td><td>" + (k.expires || "∞") + '</td><td class="kb-mono">' + (iss[k.id] && k.role !== "admin" ? '<a href="#" data-c="' + k.id + '">📋 сообщение</a>' : "—") + "</td><td>" + (k.role === "admin" ? "" : '<button class="btn ghost sm" data-r="' + k.id + '">Отозвать</button>') + "</td></tr>";
+      return "<tr><td>" + esc(k.label) + st + "</td><td>" + (k.recovery ? "🛟 резерв" : k.role === "admin" ? "👑 админ" : "клиент") + "</td><td>" + accessBadge(k) + "</td><td>" + esc(k.created || "") + "</td><td>" + (k.expires || "∞") + '</td><td class="kb-mono">' + (iss[k.id] && k.role !== "admin" ? '<a href="#" data-c="' + k.id + '">📋 сообщение</a>' : "—") + "</td><td>" + (k.role === "admin" && !k.recovery ? "" : '<button class="btn ghost sm" data-r="' + k.id + '">Отозвать</button>') + "</td></tr>";
     }).join("");
     const rv = new Set((access.instant && access.instant.revoked) || []);
     $("#kTable").innerHTML += instLog().map((k) => {
@@ -260,6 +336,6 @@
     $("#sTest").onclick = async () => { const r = await fetch("https://api.telegram.org/bot" + LS("tok") + "/sendMessage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: LS("me"), text: "🔔 Тест уведомлений с сайта «Код счастливой жизни»" }) }).then((x) => x.json()).catch((e) => ({ description: String(e) })); $("#sMsg").innerHTML = '<div class="kb-note ' + (r.ok ? "ok" : "") + '">' + (r.ok ? "Работает ✅" : "Ошибка: " + esc(r.description || "")) + "</div>"; };
     $("#pDl").onclick = () => dl("access.json", JSON.stringify(access, null, 1));
     $("#pPub").onclick = async () => { $("#pMsg").textContent = "Публикуем…"; try { await ghPut("data/access.json", JSON.stringify(access, null, 1), "Обновление закрытой базы/ключей из админки"); localStorage.removeItem("ksj_dirty"); localStorage.removeItem("ksj_draft"); dirty(false); $("#pMsg").innerHTML = '<div class="kb-note ok">Опубликовано ✅ Сайт обновится через 1–2 минуты.</div>'; } catch (e) { $("#pMsg").innerHTML = '<div class="kb-note">' + esc(e.message) + "</div>"; } };
-    $("#mRotate").onclick = async () => { if (!confirm("Создать новый мастер-ключ? Старый перестанет работать после публикации.")) return; const key = V.genKey("MASTER"); access.keys = access.keys.filter((k) => k.role !== "admin"); access.keys.unshift(await V.wrap(cek, key, { label: "Мастер-ключ (админ)", role: "admin", expires: null })); await persist(); sessionStorage.setItem("ksj_m", key); $("#mOut").innerHTML = '<div class="kb-keybox" style="margin-top:12px">' + key + '</div><p class="kb-note">Сохраните ключ и нажмите «Опубликовать на GitHub».</p>'; renderKeys(); };
+    $("#mRotate").onclick = async () => { if (!confirm("Создать новый мастер-ключ? Старый перестанет работать после публикации.")) return; const key = V.genKey("MASTER"); await setMaster(key); $("#mOut").innerHTML = '<div class="kb-keybox" style="margin-top:12px">' + key + '</div><p class="kb-note">Сохраните ключ и нажмите «Опубликовать на GitHub».</p>'; renderKeys(); };
   }
 })();
