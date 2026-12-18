@@ -140,9 +140,9 @@
         if (text.length < 5) return msg("Текст слишком короткий.", true);
         try {
           msg("Сохраняю…");
-          await api("/admin/edit", { id: d.id, text });
+          const er = await api("/admin/edit", { id: d.id, text });
+          if (er.draft) { const i = drafts.findIndex((x) => x.id === d.id); if (i >= 0) drafts[i] = er.draft; render(); }
           msg("✏️ Текст обновлён и синхронизирован с Telegram.");
-          await refresh(true);
         } catch (e) { msg(e.message, true); }
       };
       return;
@@ -154,8 +154,11 @@
       msg("Выполняю…");
       const endpoint = a === "pub" ? "/admin/publish" : a === "cancel" ? "/admin/cancel" : a === "del" ? "/admin/delete" : "/admin/redo";
       const r = await api(endpoint, { id: d.id });
+      if (a === "del") { drafts = drafts.filter((x) => x.id !== d.id); render(); }
+      else if (a === "cancel") { d.status = "cancelled"; render(); }
+      else if (a === "pub") { d.status = "published"; d.link = r.link || d.link; render(); }
+      else if (a === "redo") { d.status = "redo_requested"; render(); }
       msg(a === "pub" ? "✅ Опубликовано: " + (r.link || "") : a === "cancel" ? "❌ Черновик отменён." : a === "del" ? "🗑️ Удалено." : "🔄 Запущена подготовка нового варианта (1–3 минуты).");
-      await refresh(true);
     } catch (e) { msg(e.message, true); }
   }
 
@@ -238,8 +241,8 @@
         if (f) body.image_b64 = await fileToB64(f);
         const res = await api("/admin/create", body);
         if (res.instant) {
+          if (res.draft) { drafts.unshift(res.draft); render(); }
           msg(delivery === "now" ? "✅ Пост опубликован: " + (res.link || "") : delivery === "schedule" ? "⏰ Пост запланирован и отправлен проверяющим." : "✅ Черновик создан и отправлен проверяющим.");
-          await refresh(true);
         } else {
           msg(delivery === "review" ? "⏳ Готовлю черновик — через 1–3 минуты он появится здесь и придёт в Telegram." : delivery === "now" ? "⏳ Готовлю пост и опубликую его в канал через 1–3 минуты." : "⏳ Готовлю пост — он будет запланирован и придёт в Telegram с пометкой времени.");
           setTimeout(() => refresh(true), 90000);

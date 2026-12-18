@@ -499,15 +499,15 @@ async function createDirectDraft(env, spec) {
 
   if (spec.delivery === "now") {
     const r = await publishDraft(env, d, spec.by || "admin");
-    return r.ok ? { ok: true, id, link: r.link, instant: true } : r;
+    return r.ok ? { ok: true, id, link: r.link, instant: true, draft: draftView(d) } : r;
   }
   if (spec.delivery === "schedule") {
     await deliverToReviewers(env, d);
     await refreshDraftMessages(env, d, "⏰ Запланировано: " + fmtAlmaty(d.publish_at) + ". До этого времени можно изменить или отменить.");
-    return { ok: true, id, scheduled: d.publish_at, instant: true };
+    return { ok: true, id, scheduled: d.publish_at, instant: true, draft: draftView(d) };
   }
   await deliverToReviewers(env, d);
-  return { ok: true, id, instant: true };
+  return { ok: true, id, instant: true, draft: draftView(d) };
 }
 
 async function createRequest(env, spec) {
