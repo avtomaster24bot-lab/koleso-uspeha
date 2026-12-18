@@ -93,10 +93,17 @@
 <button type="button" class="btn" id="poModeBtn">Переключить режим</button>
 </div>
 <p id="poModeDesc" class="kb-small" style="margin:10px 0 0"></p>
+<p id="poModeQueue" style="margin:10px 0 0;font-size:14px;font-weight:600"></p>
 <div id="poBotWarn" class="kb-note" style="display:none;margin-top:12px"></div>
 </div>
 
+<div class="kb-box" id="poUpcomingBox" style="margin-bottom:20px"><div class="kb-row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">📬 Ближайшие к публикации</h3><button type="button" class="btn ghost sm" id="poUpcomingAll">Показать все в ленте ↓</button></div>
+<p class="kb-small" style="margin:8px 0">Здесь всё, что ещё не вышло в канал: посты, которые ждут одобрения, и посты, которые уже сформированы и ждут своего часа.</p>
+<div id="poUpcoming"></div></div>
+
 <div class="kb-box"><h3>➕ Новый пост</h3>
+<div class="po-newgrid" style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:22px;align-items:start">
+<div>
 <div class="kb-g2"><div><label>Как сделать</label><select id="poMode"><option value="topic">По теме — бот напишет текст и сделает пост</option><option value="text">Свой текст</option></select></div>
 <div><label>Тема (для своего текста — необязательно)</label><input id="poTopic" placeholder="Например: внутренний критик"></div></div>
 <div id="poTextWrap" style="display:none"><label>Текст поста (до 1024 символов с фото, до 4096 без фото)</label><textarea id="poText" rows="7" maxlength="4096" placeholder="Напишите текст поста…"></textarea></div>
@@ -107,11 +114,28 @@
 <div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="now" style="width:auto;margin:0"> Опубликовать сразу в канал @koleso_uspeha</label></div>
 <div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="schedule" style="width:auto;margin:0"> Запланировать на дату и время</label> <input type="datetime-local" id="poWhen" style="display:none;max-width:260px;margin-top:6px"></div>
 <p class="kb-small">Запланированный пост выходит в канал автоматически в указанное время (Алматы). До этого его можно изменить или отменить — как здесь, так и в Telegram-боте.</p>
-<button type="button" class="btn" id="poCreate">Создать</button></div>
+<button type="button" class="btn" id="poCreate">Создать</button>
+</div>
+<div id="poPreviewWrap" style="position:sticky;top:12px">
+<div style="font-weight:700;margin-bottom:8px">👁 Как будет выглядеть пост в Telegram (@koleso_uspeha)</div>
+<div id="poPreview" style="background:#d7e6d2;border-radius:16px;padding:14px">
+<div style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.15);max-width:420px">
+<div style="padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;color:#2b5278;font-size:14px">Код счастливой жизни <span style="font-weight:400;color:#8a9aa9">@koleso_uspeha</span></div>
+<div id="poPvMedia"></div>
+<div id="poPvText" style="padding:8px 12px;white-space:pre-wrap;word-wrap:break-word;font-size:14px;line-height:1.45"></div>
+<div style="padding:0 12px 6px;text-align:right;font-size:11px;color:#9aa">предпросмотр</div>
+</div>
+</div>
+<div id="poPvCount" class="kb-small" style="margin-top:8px"></div>
+<div id="poPvBadge" style="margin-top:8px;display:inline-block;padding:6px 12px;border-radius:10px;font-size:14px;font-weight:600"></div>
+</div>
+</div>
+<style>@media (max-width:860px){.po-newgrid{grid-template-columns:1fr !important}#poPreviewWrap{position:static !important}}</style>
+</div>
 
 <div class="kb-box" style="margin-top:20px"><div class="kb-row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Черновики и посты</h3><button type="button" class="btn ghost sm" id="poRefresh">↻ Обновить</button></div>
 <p id="poReviewers" class="kb-small" style="margin:8px 0"></p>
-<div id="poFilters" class="kb-tabs" style="margin:8px 0"><button type="button" data-f="open" class="on">Ожидают</button><button type="button" data-f="published">Опубликованные</button><button type="button" data-f="cancelled">Отменённые</button><button type="button" data-f="superseded">Заменённые</button><button type="button" data-f="all">Все</button></div>
+<div id="poFilters" class="kb-tabs" style="margin:8px 0"><button type="button" data-f="queue" class="on">📬 К публикации</button><button type="button" data-f="pending">⏳ На одобрении</button><button type="button" data-f="scheduled">⏰ Ждут своего часа</button><button type="button" data-f="published">✅ Опубликованные</button><button type="button" data-f="cancelled">❌ Отменённые</button><button type="button" data-f="all">Все</button></div>
 <div id="poMsg" style="margin:8px 0;font-size:14px"></div><div id="poList"></div></div>
 </div>
 <div class="kb-pane" id="p-plan"><div class="kb-box"><h3>Контент-план на 4 недели (@koleso_uspeha)</h3><p class="muted">Темы недели — модули «Колеса успеха»; воронка: канал → закрытая база → диагностика и сессия. Нажмите «Пост →», чтобы получить готовый текст.</p><div style="overflow:auto"><table id="planTable"></table></div></div></div>
@@ -159,5 +183,5 @@
 <div id="mcHint" class="kb-small" style="min-height:20px;margin:0 0 8px"></div><p class="kb-small" style="margin:0 0 10px">⚠️ Регистр, пробелы, знаки препинания и <b>кириллица игнорируются</b> — ключ учитывает только латинские буквы A–Z и цифры 0–9, их должно быть не меньше 8. Например, «Моя-Дверь 2027» как ключ не подойдёт.</p><button class="btn" id="mcApply">Применить свой мастер-ключ</button><div id="mcMsg" style="margin-top:12px"></div></div>
 </div></div>
 </div></main>
-<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=20"></script><script src="assets/kb/admin-hero.js?v=21"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=23"></script><script src="assets/kb/admin-hero.js?v=21"></script>
 </body></html>
