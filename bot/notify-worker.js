@@ -617,6 +617,135 @@ async function onCallback(env, cq) {
   await answer("Неизвестная кнопка");
 }
 
+
+/* ---------- Смена мастер-ключа админки через Telegram (/setkey) и из GitHub (workflow) ---------- */
+const SITE_REPO = "avtomaster24bot-lab/koleso-uspeha";
+const SETKEY_TTL = 600; // секунд ждём новый ключ после /setkey
+const ghSiteToken = (env) => env.GH_TOKEN || "";
+
+function masterKeyProblem(key) {
+  const n = normKey(key);
+  if (/^KS1/.test(n)) return "Мастер-ключ не должен начинаться с KS1 — так начинаются мгновенные ключи клиентов.";
+  if (n.length < 8) return "Слишком короткий ключ: учитываются только латинские буквы и цифры, их получилось " + n.length + ", нужно минимум 8.";
+  return "";
+}
+
+async function kekFor(key, salt) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(normKey(key)), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function unwrapRaw(entry, key) {
+  const k = await kekFor(key, unb64(entry.salt));
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(entry.iv) }, k, unb64(entry.ct)));
+}
+// Формат записи тот же, что у assets/kb/vault.js → wrap()
+async function wrapRaw(raw, key, meta) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await kekFor(key, salt);
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, raw);
+  const idr = crypto.getRandomValues(new Uint8Array(6));
+  return Object.assign({ id: "k" + b64(idr).replace(/[^a-zA-Z0-9]/g, ""), kid: await kidOf(key), created: new Date().toISOString().slice(0, 10) }, meta, { salt: b64(salt), iv: b64(iv), ct: b64(ct) });
+}
+
+function b64ToUtf8(s) { return new TextDecoder().decode(unb64(String(s).replace(/\n/g, ""))); }
+function utf8ToB64(str) { return b64(new TextEncoder().encode(str)); }
+
+async function ghSite(env, method, body) {
+  const r = await fetch("https://api.github.com/repos/" + SITE_REPO + "/contents/data/access.json" + (method === "GET" ? "?ref=main" : ""), {
+    method,
+    headers: {
+      Authorization: "Bearer " + ghSiteToken(env),
+      Accept: "application/vnd.github+json",
+      "User-Agent": "koleso-notify-worker",
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let j = null;
+  try { j = await r.json(); } catch {}
+  return { status: r.status, j };
+}
+
+/* Переписать data/access.json на GitHub: заменить запись мастер-ключа (role admin, не резервный код). */
+async function rotateMasterOnGitHub(env, newKey) {
+  if (!ghSiteToken(env)) return { ok: false, code: "no_token" };
+  if (!env.KOLESO_CEK_B64) return { ok: false, code: "no_cek" };
+  let raw;
+  try { raw = unb64(String(env.KOLESO_CEK_B64).trim()); } catch { return { ok: false, code: "bad_cek" }; }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const g = await ghSite(env, "GET");
+    if (g.status !== 200 || !g.j || !g.j.content) return { ok: false, code: "gh_read", status: g.status };
+    const text = b64ToUtf8(g.j.content);
+    let access;
+    try { access = JSON.parse(text); } catch { return { ok: false, code: "bad_json" }; }
+    // Проверяем, что ключ контента из секрета подходит к текущему файлу
+    try {
+      const cek = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+      await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(access.payload.iv) }, cek, unb64(access.payload.ct));
+    } catch { return { ok: false, code: "cek_mismatch" }; }
+    for (const e of access.keys || []) {
+      if (e.role === "admin" && !e.recovery) continue;
+      try { await unwrapRaw(e, newKey); return { ok: false, code: "in_use" }; } catch {}
+    }
+    const keys = access.keys || [];
+    const idx = keys.findIndex((k) => k.role === "admin" && !k.recovery);
+    const entry = await wrapRaw(raw, newKey, { label: "Мастер-ключ (админ)", role: "admin", expires: null });
+    access.keys = keys.filter((k) => k.role !== "admin" || k.recovery);
+    access.keys.splice(idx < 0 ? 0 : Math.min(idx, access.keys.length), 0, entry);
+    access.updated = new Date().toISOString();
+    const out = JSON.stringify(access, null, 1) + (text.endsWith("\n") ? "\n" : "");
+    const put = await ghSite(env, "PUT", {
+      message: "Смена мастер-ключа админки (через Telegram)",
+      content: utf8ToB64(out),
+      sha: g.j.sha,
+      branch: "main",
+    });
+    if (put.status === 200 || put.status === 201) return { ok: true };
+    if (put.status !== 409 && put.status !== 422) return { ok: false, code: "gh_write", status: put.status };
+  }
+  return { ok: false, code: "gh_conflict" };
+}
+
+async function applyNewMaster(env, chatId, key, reply) {
+  const prob = masterKeyProblem(key);
+  if (prob) { await reply("❌ " + prob + "\nПришлите другой ключ или /cancel."); return false; }
+  if (!ghSiteToken(env)) {
+    await reply([
+      "⚠️ Пока не могу записать новый мастер-ключ на сайт: у сервера бота нет GitHub-токена GH_TOKEN (право Contents: Read and write на репозиторий koleso-uspeha).",
+      "",
+      "Сейчас мастер-ключ можно сменить через GitHub:",
+      "1) https://github.com/avtomaster24bot-lab/koleso-uspeha/settings/secrets/actions → секрет ADMIN_MASTER_KEY → впишите новый ключ;",
+      "2) https://github.com/avtomaster24bot-lab/koleso-uspeha/actions/workflows/set-master-key.yml → «Run workflow».",
+      "",
+      "Старый мастер-ключ пока продолжает работать.",
+    ].join("\n"));
+    return true;
+  }
+  const r = await rotateMasterOnGitHub(env, key);
+  if (!r.ok) {
+    const why = {
+      no_cek: "на сервере бота нет ключа контента базы (KOLESO_CEK_B64)",
+      bad_cek: "ключ контента базы на сервере повреждён",
+      cek_mismatch: "ключ контента базы на сервере не подходит к текущему файлу сайта",
+      in_use: "этот ключ уже используется как общий/клиентский ключ или резервный код — выберите другой",
+      gh_read: "не удалось прочитать data/access.json на GitHub (HTTP " + r.status + ") — проверьте права токена GH_TOKEN",
+      gh_write: "GitHub не принял запись (HTTP " + r.status + ") — у токена GH_TOKEN должно быть право Contents: Read and write на koleso-uspeha",
+      gh_conflict: "файл на GitHub менялся одновременно, попробуйте ещё раз",
+      bad_json: "файл data/access.json на GitHub повреждён",
+    }[r.code] || "неизвестная ошибка";
+    await reply("❌ Мастер-ключ не изменён: " + why + ".");
+    return true;
+  }
+  const st = await authState(env);
+  st.master = await makeHash(key);
+  st.master_updated = new Date().toISOString();
+  st.updated = st.master_updated;
+  await kvPut(env, AUTH_KV, st);
+  await reply("✅ Мастер-ключ обновлён и отправлен на сайт! Заработает через 1–2 минуты.\n\nПрежний мастер-ключ перестанет работать. Резервные коды, клиентские и мгновенные ключи сохранены. Вкладки «📝 Посты» и «🎬 Видео и база знаний» тоже принимают новый ключ.");
+  return true;
+}
+
+
 const HELP = [
   "Команды управления постами @koleso_uspeha:",
   "",
@@ -626,6 +755,7 @@ const HELP = [
   "/new <ваш текст> — создать черновик со своим текстом",
   "Фото с подписью — сразу создать черновик с этим фото и текстом",
   "/cancel — отменить текущую правку",
+  "/setkey — сменить мастер-ключ входа в админку (или /setkey <новый_ключ>)",
   "/id — показать ваш chat id",
   "",
   "Под каждым черновиком есть кнопки: «✅ Опубликовать», «🔄 Переделать», «❌ Отменить», «✏️ Править».",
@@ -639,10 +769,28 @@ async function handleCommand(env, msg) {
   const reply = (t, extra = {}) => tg(env, "sendMessage", { chat_id: chat.id, text: t, disable_web_page_preview: true, ...extra });
 
   if (/^\/cancel/.test(text)) {
+    const hadKey = await env.KV.get("setkey:" + chat.id);
+    await env.KV.delete("setkey:" + chat.id);
     await env.KV.delete("edit:" + chat.id);
+    if (hadKey) { await reply("Смена мастер-ключа отменена."); return true; }
     await reply("Правка отменена.");
     return true;
   }
+
+  const pendingKey = await kvGet(env, "setkey:" + chat.id);
+  if (pendingKey && !text.startsWith("/")) {
+    await tg(env, "deleteMessage", { chat_id: chat.id, message_id: msg.message_id });
+    if (!text) { await reply("Пришлите новый мастер-ключ текстом или /cancel."); return true; }
+    if (pendingKey.at && Date.now() - pendingKey.at > SETKEY_TTL * 1000) {
+      await env.KV.delete("setkey:" + chat.id);
+      await reply("Время ожидания истекло. Начните заново: /setkey");
+      return true;
+    }
+    const done = await applyNewMaster(env, chat.id, text.trim(), reply);
+    if (done) await env.KV.delete("setkey:" + chat.id);
+    return true;
+  }
+  if (pendingKey && text.startsWith("/") && !/^\/(setkey|key)(@\w+)?(\s|$)/.test(text)) await env.KV.delete("setkey:" + chat.id);
 
   const state = await kvGet(env, "edit:" + chat.id);
   if (state && !text.startsWith("/") && text) {
@@ -661,6 +809,19 @@ async function handleCommand(env, msg) {
   }
 
   if (/^\/help/.test(text)) { await reply(HELP); return true; }
+
+  if (/^\/(setkey|key)(@\w+)?(\s|$)/.test(text)) {
+    const arg = text.replace(/^\/(setkey|key)(@\w+)?/, "").trim();
+    if (arg) {
+      await tg(env, "deleteMessage", { chat_id: chat.id, message_id: msg.message_id });
+      await env.KV.delete("setkey:" + chat.id);
+      await applyNewMaster(env, chat.id, arg, reply);
+      return true;
+    }
+    await env.KV.put("setkey:" + chat.id, JSON.stringify({ at: Date.now() }), { expirationTtl: SETKEY_TTL });
+    await reply("🔑 Пришлите новый мастер-ключ одним сообщением (минимум 8 латинских букв или цифр). Сообщение с ключом сразу удалю из чата. Для отмены: /cancel.");
+    return true;
+  }
 
   if (/^\/mode/.test(text)) {
     const m = await getMode(env);
@@ -764,7 +925,29 @@ async function onMessage(env, msg) {
 }
 
 /* ---------- API для GitHub Actions (/job/*) ---------- */
+async function syncMasterFromGitHub(req, env) {
+  // Принимает только хеш нового мастер-ключа от workflow «Сменить мастер-ключ админки» (секрет KEY_ADMIN_SECRET)
+  const got = bearer(req);
+  if (!env.KEY_ADMIN_SECRET || !got || !timingSafeEqual(got, env.KEY_ADMIN_SECRET)) return json({ ok: false, error: "forbidden" }, 403);
+  let body;
+  try { body = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400); }
+  const h = body && body.master_hash;
+  const okB64 = (x, len) => typeof x === "string" && x.length <= 200 && /^[A-Za-z0-9+/=]+$/.test(x) && (() => { try { return unb64(x).length === len; } catch { return false; } })();
+  if (!h || !okB64(h.salt, 16) || !okB64(h.hash, 32) || ![100000].includes(Number(h.iter))) return json({ ok: false, error: "bad master_hash" }, 400);
+  const st = await authState(env);
+  st.master = { salt: h.salt, hash: h.hash, iter: Number(h.iter) };
+  st.master_updated = new Date().toISOString();
+  st.master_source = "github";
+  st.updated = st.master_updated;
+  await kvPut(env, AUTH_KV, st);
+  return json({ ok: true, master_synced: true });
+}
+
 async function jobApi(req, env, url) {
+  if (url.pathname === "/job/sync-master") {
+    if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
+    return syncMasterFromGitHub(req, env);
+  }
   if (!env.JOB_SECRET || bearer(req) !== env.JOB_SECRET) return json({ ok: false, error: "unauthorized" }, 401);
   const path = url.pathname;
 

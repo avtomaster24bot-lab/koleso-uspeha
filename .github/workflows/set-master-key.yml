@@ -1,0 +1,88 @@
+name: Сменить мастер-ключ админки
+
+# Меняет мастер-ключ входа в админку сайта «Код счастливой жизни».
+# Новый ключ берётся ТОЛЬКО из секрета репозитория ADMIN_MASTER_KEY (GitHub → Settings → Secrets and variables → Actions).
+# У workflow нет полей ввода: в публичном репозитории значения полей запуска видны всем, а секреты — нет.
+# Работает даже если старый мастер-ключ забыт: ключ контента базы берётся из секрета KOLESO_CEK_B64.
+# После коммита data/access.json новый ключ передаётся боту постов koleso-notify в виде хеша
+# (секрет KEY_ADMIN_SECRET), чтобы вкладки «📝 Посты» и «🎬 Видео и база знаний» приняли новый ключ.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: set-master-key
+  cancel-in-progress: false
+
+jobs:
+  set-master-key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Заменить мастер-ключ в data/access.json
+        env:
+          ADMIN_MASTER_KEY: ${{ secrets.ADMIN_MASTER_KEY }}
+          KOLESO_CEK_B64: ${{ secrets.KOLESO_CEK_B64 }}
+          HASH_OUT: ${{ runner.temp }}/master-hash.json
+        run: node scripts/set-master-key.mjs
+
+      - name: Сохранить data/access.json на GitHub
+        id: push
+        run: |
+          if git diff --quiet -- data/access.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Изменений нет."
+            exit 0
+          fi
+          git config user.name "koleso-key-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/access.json
+          git commit -m "Смена мастер-ключа админки (workflow «Сменить мастер-ключ админки»)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push не прошёл, повтор через несколько секунд…"
+            git pull --rebase origin main
+            sleep 3
+          done
+          echo "::error::Не удалось отправить изменения на GitHub."
+          exit 1
+
+      - name: Передать новый мастер-ключ боту постов koleso-notify
+        env:
+          KEY_ADMIN_SECRET: ${{ secrets.KEY_ADMIN_SECRET }}
+          HASH_OUT: ${{ runner.temp }}/master-hash.json
+        run: |
+          if [ -z "$KEY_ADMIN_SECRET" ]; then
+            echo "::warning::Секрет KEY_ADMIN_SECRET не задан — бот постов не обновлён. Сайт уже использует новый ключ; вкладки «Посты» и «Видео» примут его после следующего входа в админку и публикации, либо задайте KEY_ADMIN_SECRET и запустите workflow снова."
+            exit 0
+          fi
+          code=$(curl -sS -o "$RUNNER_TEMP/sync-resp.json" -w "%{http_code}" -X POST \
+            "https://koleso-notify.avtomaster24bot.workers.dev/job/sync-master" \
+            -H "Authorization: Bearer $KEY_ADMIN_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$HASH_OUT" || echo 000)
+          rm -f "$HASH_OUT"
+          if [ "$code" = "200" ]; then
+            echo "Бот постов koleso-notify обновлён: новый мастер-ключ принят."
+          else
+            echo "::warning::Бот постов koleso-notify не принял обновление (HTTP $code). Сайт уже использует новый ключ."
+          fi
+
+      - name: Итог
+        run: |
+          echo "Готово. Новый мастер-ключ заработает на сайте через 1–2 минуты (обновление GitHub Pages)."
+          echo "Админка: https://avtomaster24bot-lab.github.io/koleso-uspeha/admin.html"
+          echo "После этого можно удалить секрет ADMIN_MASTER_KEY или оставить его до следующей смены."
