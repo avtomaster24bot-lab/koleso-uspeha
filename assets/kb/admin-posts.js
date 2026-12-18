@@ -20,6 +20,9 @@
   const APPROVAL = ["pending", "waiting_reviewer"];
   let drafts = [], filter = "queue", timer = null, mediaUrls = {}, audioUrls = {}, autoApprove = false, botReady = false, ghReady = false, loaded = false;
   let lastSig = "";
+  let lastGenTopic = null, aiReady = false, ghText = "", undoStack = [], genBusy = false;
+  const TOPICS_UI = [{"g":"strahi","title":"Синдром самозванца","kind":"Статья"},{"g":"samoocenka","title":"Внутренний критик и самосострадание","kind":"Статья"},{"g":"samoocenka","title":"Самоценность и самооценка: в чём разница","kind":"Статья"},{"g":"samoocenka","title":"Перфекционизм: друг или надзиратель","kind":"Статья"},{"g":"samoocenka","title":"Прокрастинация: не лень, а эмоции","kind":"Статья"},{"g":"samoocenka","title":"Проявленность: страх быть замеченным","kind":"Статья"},{"g":"strahi","title":"Мини-тренинг «Самозванец. Кто у руля?»","kind":"Мини-тренинг"},{"g":"strahi","title":"Тренинг «Самозванец! Страх разоблачения»","kind":"Тренинг"},{"g":"samoocenka","title":"Тренинг «Самооценка. Зачем тебе ценник?»","kind":"Тренинг"},{"g":"samoocenka","title":"Тренинг «Самоценность. Нужный, полезный, хороший, ценный сам для себя!»","kind":"Тренинг"},{"g":"samoocenka","title":"Тренинг «Перфекционизм — дружить, нельзя избавляться»","kind":"Тренинг"},{"g":"samoocenka","title":"Тренинг «Короли прокрастинации!»","kind":"Тренинг"},{"g":"proyavlennost","title":"Тренинг «Проявляйся легко»","kind":"Тренинг"},{"g":"proyavlennost","title":"Тренинг «Мой продукт крутой!»","kind":"Тренинг"},{"g":"proyavlennost","title":"Тренинг «Определение стоимости своей услуги»","kind":"Тренинг"},{"g":"proyavlennost","title":"Тренинг «Как озвучивать цену и брать деньги за свои услуги»","kind":"Тренинг"},{"g":"proyavlennost","title":"Модуль 4 «Мой продукт — моя гордость»","kind":"Модуль"},{"g":"samoocenka","title":"Модуль 5 «В ритме успеха: мастерство успевать важное без стресса»","kind":"Модуль"},{"g":"celi","title":"Программа «Колесо успеха»","kind":"Программа"},{"g":"dengi","title":"Денежные сценарии и финансовые установки","kind":"Статья"},{"g":"dengi","title":"Финансовый потолок","kind":"Статья"},{"g":"mozg","title":"Выученная беспомощность и её обратная сторона","kind":"Статья"},{"g":"dengi","title":"Как называть цену и не оправдываться","kind":"Статья"},{"g":"strahi","title":"Мини-тренинг «Финансовый страх. Денежная броня»","kind":"Мини-тренинг"},{"g":"dengi","title":"Тренинг «Я вижу деньги»","kind":"Тренинг"},{"g":"dengi","title":"Тренинг «Деньги из детства»","kind":"Тренинг"},{"g":"dengi","title":"Тренинг «Финансовый потолок: как прорваться к новым доходам»","kind":"Тренинг"},{"g":"dengi","title":"Тренинг «Моя богатая жизнь»","kind":"Тренинг"},{"g":"strahi","title":"Тренинг «Финансовый страх. Освобождение»","kind":"Тренинг"},{"g":"dengi","title":"Модуль 1 «Танго с деньгами!»","kind":"Модуль"},{"g":"strahi","title":"Страх успеха","kind":"Статья"},{"g":"strahi","title":"Базовый страх и базовое доверие","kind":"Статья"},{"g":"celi","title":"Зона комфорта и зона роста","kind":"Статья"},{"g":"strahi","title":"Мини-тренинг «Страх успеха. Кто жмёт на тормоза?»","kind":"Мини-тренинг"},{"g":"strahi","title":"Мини-тренинг «Базовый страх — скелет в шкафу успеха»","kind":"Мини-тренинг"},{"g":"strahi","title":"Тренинг «Страх успеха: побег от достижений»","kind":"Тренинг"},{"g":"strahi","title":"Тренинг «Базовый страх: из неизвестности в радость жизни»","kind":"Тренинг"},{"g":"strahi","title":"Модуль 2 «Сквозь страхи и сомнения!»","kind":"Модуль"},{"g":"kontrol","title":"Гиперконтроль","kind":"Статья"},{"g":"kontrol","title":"Гиперответственность: «тащу всё на себе»","kind":"Статья"},{"g":"kontrol","title":"Делегирование и лидерство: лидер, а не нянька","kind":"Статья"},{"g":"konflikty","title":"Треугольник Карпмана: Жертва, Спасатель, Преследователь","kind":"Статья"},{"g":"konflikty","title":"Конфликт как точка роста","kind":"Статья"},{"g":"konflikty","title":"Теория привязанности","kind":"Статья"},{"g":"konflikty","title":"Психологические защиты","kind":"Статья"},{"g":"konflikty","title":"Эмоциональный интеллект","kind":"Статья"},{"g":"kontrol","title":"Мини-тренинг «Зачем мне всё контролировать?»","kind":"Мини-тренинг"},{"g":"kontrol","title":"Мини-тренинг «Без меня никто не справится!»","kind":"Мини-тренинг"},{"g":"konflikty","title":"Мини-тренинг «Истоки конфликтов в команде (бизнес, партнёрство, семья)»","kind":"Мини-тренинг"},{"g":"konflikty","title":"Мини-тренинг «Как не терять связь в конфликтах (бизнес, партнёрство, семья)»","kind":"Мини-тренинг"},{"g":"strahi","title":"Личная диагностика 30 минут","kind":"Диагностика"},{"g":"kontrol","title":"Тренинг «Всё под контролем!»","kind":"Тренинг"},{"g":"kontrol","title":"Тренинг «Лидер, а не нянька!»","kind":"Тренинг"},{"g":"konflikty","title":"Тренинг «Не дай собой манипулировать! Вальс в треугольнике Карпмана»","kind":"Тренинг"},{"g":"konflikty","title":"Тренинг «Как конфликты превращаются в рост»","kind":"Тренинг"},{"g":"samoocenka","title":"Тренинг «Действуй как… Баланс мужского и женского»","kind":"Тренинг"},{"g":"kontrol","title":"Модуль 3 «Выход из замкнутого круга внутренних ограничений»","kind":"Модуль"},{"g":"samoocenka","title":"Индивидуальная сессия с Мариной","kind":"Индивидуально"},{"g":"celi","title":"От мечты к цели: как не бросить на полпути","kind":"Статья"},{"g":"mozg","title":"Детские сценарии: жизнь по чужой инструкции","kind":"Статья"},{"g":"mozg","title":"Когнитивные искажения","kind":"Статья"},{"g":"mozg","title":"Нейропластичность и привычки","kind":"Статья"},{"g":"samoocenka","title":"Выгорание","kind":"Статья"},{"g":"mozg","title":"Медитация и внимание","kind":"Статья"},{"g":"samoocenka","title":"Марафон «Самопринятие»","kind":"Марафон"},{"g":"celi","title":"Марафон «Движение к цели»","kind":"Марафон"},{"g":"celi","title":"Тренинг «Всё начинается с мечты!»","kind":"Тренинг"},{"g":"celi","title":"Тренинг «Проверка истинности цели»","kind":"Тренинг"},{"g":"celi","title":"Тренинг «Твой фундамент успешного старта к цели»","kind":"Тренинг"},{"g":"celi","title":"Тренинг «Конкретные шаги к цели»","kind":"Тренинг"},{"g":"celi","title":"Модуль 6 «Квантовый скачок от мечты к цели»","kind":"Модуль"},{"g":"samoocenka","title":"Закрытый клуб Марины Степановой","kind":"Клуб"},{"g":"igry","title":"Игра «Лила»: история и правила","kind":"Статья"},{"g":"igry","title":"72 клетки Лилы: планы, змеи и стрелы","kind":"Статья"},{"g":"igry","title":"Бизнес-Лила: зачем предпринимателю игра","kind":"Статья"},{"g":"igry","title":"Трансформационные игры","kind":"Статья"},{"g":"igry","title":"Метафорические ассоциативные карты (МАК)","kind":"Статья"},{"g":"igry","title":"Трансперсональная психология: коротко и честно","kind":"Статья"},{"g":"igry","title":"Игра «Лила» с Мариной","kind":"Игра"},{"g":"igry","title":"Психологам и коучам","kind":"Для специалистов"}];
+  const GROUPS = [["samoocenka", "💛 Самооценка и самоценность"], ["strahi", "🌫 Страхи и тревога"], ["dengi", "💰 Деньги"], ["konflikty", "🤝 Отношения и конфликты"], ["kontrol", "🎛 Контроль и ответственность"], ["celi", "🎯 Цели и мечты"], ["mozg", "🧠 Мышление, привычки, медитация"], ["proyavlennost", "🌟 Проявленность и своё дело"], ["igry", "🎲 Игры «Лила», МАК, практики"]];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const key = () => sessionStorage.getItem("ksj_m") || "";
   const msg = (t, bad) => { const m = $("#poMsg"); if (m) { m.textContent = t; m.style.color = bad ? "#a33" : "#2a7a4b"; } };
@@ -96,7 +99,7 @@
     if (warn) {
       const notes = [];
       if (!botReady) notes.push("Telegram-бот (@Kod_uspex_bot) ещё не привязан к серверу уведомлений — пока бот не привязан, ежедневные посты продолжают выходить в обычном режиме, а отправка в Telegram заработает сразу после добавления токена бота.");
-      if (!ghReady) notes.push("Кнопка «Переделать» и генерация нового поста ИИ по теме из админки заработают после добавления GH_DISPATCH_TOKEN; посты со своим текстом и фото создаются мгновенно уже сейчас.");
+      if (!ghReady) notes.push("Текст поста ИИ пишет прямо здесь за несколько секунд (кнопка «✨ Создать пост»). Сборка полного поста дня с видео и аудио-разбором на GitHub и кнопка «🔄 Переделать» для таких постов заработают после добавления GH_DISPATCH_TOKEN.");
       warn.style.display = notes.length ? "" : "none";
       warn.innerHTML = notes.length ? "ℹ️ " + notes.map(esc).join("<br>ℹ️ ") : "";
     }
@@ -242,6 +245,21 @@
       };
       return;
     }
+    if (a === "redo" && !ghReady && d.media !== "video" && !d.has_audio) {
+      if (!confirm("Написать новый вариант текста этого поста через ИИ? Текущий текст будет заменён.")) return;
+      try {
+        msg("⏳ ИИ пишет новый вариант…");
+        const g = await api("/admin/generate-text", { action: "regenerate", topic: d.topic || "", text: d.text || "" });
+        let nt = g.text || "";
+        if (d.media !== "text" && plainLen(nt) > 1024) nt = nt.slice(0, 1024);
+        const er = await api("/admin/edit", { id: d.id, text: nt });
+        if (er.draft) { const i = drafts.findIndex((x) => x.id === d.id); if (i >= 0) drafts[i] = er.draft; }
+        render();
+        msg("🔄 Новый вариант текста готов и сохранён в черновике.");
+      } catch (e) { msg(e.message, true); }
+      return;
+    }
+    if (a === "redo" && !ghReady) return msg("ℹ️ «Переделать» для поста с видео и аудио запускает сборку на GitHub, а для этого на сервере пока не задан GH_DISPATCH_TOKEN. Текст можно поправить кнопкой «✏️ Править».", true);
     if (a === "pub" && !confirm("Опубликовать этот пост в канал @koleso_uspeha прямо сейчас?")) return;
     if (a === "cancel" && !confirm("Отменить этот черновик?")) return;
     if (a === "del" && !confirm("Удалить этот черновик из списка?")) return;
@@ -268,6 +286,8 @@
       autoApprove = !!j.auto_approve;
       botReady = !!j.bot_configured;
       ghReady = !!j.gh_configured;
+      aiReady = !!j.ai_configured;
+      ghNote();
       loaded = true;
       drafts = nd;
       renderMode();
@@ -294,7 +314,6 @@
   function updatePreview() {
     const wrap = $("#poPreview");
     if (!wrap) return;
-    const mode = $("#poMode").value;
     const format = $("#poFormat").value;
     const f = $("#poImage").files[0];
     const delivery = (document.querySelector('input[name="poDelivery"]:checked') || { value: "review" }).value;
@@ -302,42 +321,137 @@
     const text = $("#poText").value;
     const mb = $("#poPvMedia");
     if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = ""; }
-    const isVidFile = f && /^video\//.test(f.type);
     if (f) {
       pvUrl = URL.createObjectURL(f);
-      mb.innerHTML = isVidFile
+      mb.innerHTML = /^video\//.test(f.type)
         ? '<video src="' + pvUrl + '" controls playsinline preload="metadata" style="width:100%;max-height:420px;background:#000;display:block"></video>'
         : '<img src="' + pvUrl + '" alt="" style="width:100%;max-height:420px;object-fit:contain;background:#f3eee7;display:block">';
-    } else if (mode === "topic" || format === "video") {
-      mb.innerHTML = '<div style="aspect-ratio:4/5;max-height:360px;background:linear-gradient(135deg,#e8dccb,#f6efe6);display:flex;align-items:center;justify-content:center;text-align:center;color:#7a6a58;font-size:14px;padding:12px">' +
-        (format === "video" || mode === "topic" ? "🎬 " : "🖼 ") + (mode === "topic" ? "Бот сделает " + (format === "video" ? "видео" : "картинку") + " по теме" + (topic ? " «" + esc(topic) + "»" : "") : "Видео") + "</div>";
     } else mb.innerHTML = "";
-    const hasMedia = !!f || mode === "topic" || format === "video";
+    const hasMedia = !!f;
     const tb = $("#poPvText");
-    if (mode === "text") {
-      tb.innerHTML = text.trim() ? tgHtml(text) : '<span style="color:#9aa">Здесь появится текст поста — начните печатать…</span>';
-    } else {
-      tb.innerHTML = '<span style="color:#7a6a58">✍️ Текст напишет бот' + (topic ? " по теме «" + esc(topic) + "»" : " по указанной теме") + ". Готовый пост появится в ленте ниже" + (delivery === "review" ? " и придёт в Telegram на одобрение." : ".") + "</span>";
-    }
+    tb.innerHTML = text.trim() ? tgHtml(text) : '<span style="color:#9aa">Здесь появится текст поста — нажмите «✨ Создать пост» или напишите свой…</span>';
     const c = $("#poPvCount");
-    if (mode === "text") {
-      const n = text.length, lim = hasMedia ? 1024 : 4096;
-      c.innerHTML = "Символов: " + n + " из " + lim + (hasMedia ? " (подпись к фото/видео)" : "") +
-        (n > lim ? ' <b style="color:#a33">⚠️ Слишком длинно — Telegram обрежет текст до ' + lim + " символов.</b>" : "");
-    } else c.textContent = "";
+    const n = plainLen(text), lim = hasMedia ? 1024 : 4096;
+    c.innerHTML = text ? "Символов: " + n + " из " + lim + (hasMedia ? " (подпись к фото/видео)" : "") +
+      (n > lim ? ' <b style="color:#a33">⚠️ Слишком длинно — Telegram обрежет текст до ' + lim + " символов. Попросите ИИ сделать короче.</b>" : "") : "";
     const b = $("#poPvBadge");
     let t = "", bg = "#fff3cd", fg = "#7c5200";
-    if (delivery === "now") { t = "🚀 После «Создать»: опубликуется сразу в @koleso_uspeha"; bg = "#d9f2e3"; fg = "#1b5e20"; }
+    if (delivery === "now") { t = "🚀 После «Отправить пост»: опубликуется сразу в @koleso_uspeha"; bg = "#d9f2e3"; fg = "#1b5e20"; }
     else if (delivery === "schedule") {
       const v = $("#poWhen").value;
       if (v) {
         const iso = new Date(v + ":00+05:00").toISOString();
-        t = "⏰ После «Создать»: встанет в очередь и выйдет автоматически " + fmt(iso) + " Алматы";
-      } else t = "⏰ После «Создать»: встанет в очередь — укажите дату и время (Алматы)";
+        t = "⏰ После «Отправить пост»: встанет в очередь и выйдет автоматически " + fmt(iso) + " Алматы";
+      } else t = "⏰ После «Отправить пост»: встанет в очередь — укажите дату и время (Алматы)";
       bg = "#e0ecff"; fg = "#1b4f9c";
-    } else t = "⏳ После «Создать»: уйдёт Марине на одобрение" + (autoApprove ? " (выбрано вручную, хотя включена автопубликация)" : "");
-    if (mode === "topic" || format === "video") t += ". Подготовка займёт 1–3 минуты";
+    } else t = "⏳ После «Отправить пост»: черновик уйдёт Марине на одобрение" + (autoApprove ? " (выбрано вручную, хотя включена автопубликация)" : "");
     b.textContent = t; b.style.background = bg; b.style.color = fg;
+    const ch = $("#poTopicChosen");
+    if (ch) ch.innerHTML = topic ? "Выбрана тема: <b>«" + esc(topic) + "»</b>" : "Тема не выбрана — «✨ Создать пост» возьмёт случайную тему из базы Марины.";
+    const fb = $("#poFixBox");
+    if (fb) fb.style.display = text.trim() ? "" : "none";
+    const rg = $("#poRegen");
+    if (rg) rg.style.display = text.trim() ? "" : "none";
+    const un = $("#poUndo");
+    if (un) un.style.display = undoStack.length ? "" : "none";
+    const tl = $("#poTopicList");
+    if (tl) tl.value = TOPICS_UI.some((x) => x.title === topic) ? topic : "";
+    document.querySelectorAll("#poTopicChips .po-chip").forEach((c) => c.classList.toggle("on", c.dataset.t === topic));
+  }
+
+  /* ---- Темы и генерация текста ИИ ---- */
+  const gmsg = (t, bad) => { const m = $("#poGenMsg"); if (m) { m.textContent = t; m.style.color = bad ? "#a33" : "#2a7a4b"; } };
+  function buildTopics() {
+    const sel = $("#poTopicList");
+    if (!sel) return;
+    GROUPS.forEach(([g, label]) => {
+      const items = TOPICS_UI.filter((t) => t.g === g);
+      if (!items.length) return;
+      const og = document.createElement("optgroup");
+      og.label = label;
+      items.forEach((t) => { const o = document.createElement("option"); o.value = t.title; o.textContent = t.title + (t.kind && t.kind !== "Статья" ? " · " + t.kind.toLowerCase() : ""); og.appendChild(o); });
+      sel.appendChild(og);
+    });
+    const chips = $("#poChips");
+    if (chips) {
+      chips.innerHTML = GROUPS.map(([g, label]) => '<button type="button" class="po-chip" data-g="' + g + '">' + label + "</button>").join("");
+      chips.querySelectorAll(".po-chip").forEach((c) => c.onclick = () => {
+        const on = c.classList.contains("on");
+        chips.querySelectorAll(".po-chip").forEach((x) => x.classList.remove("on"));
+        const tc = $("#poTopicChips");
+        if (tc) tc.remove();
+        if (on) return;
+        c.classList.add("on");
+        const box = document.createElement("div");
+        box.id = "poTopicChips";
+        box.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
+        box.innerHTML = TOPICS_UI.filter((t) => t.g === c.dataset.g).map((t) => '<button type="button" class="po-chip" data-t="' + esc(t.title) + '" style="background:#fbf6ef">' + esc(t.title) + "</button>").join("");
+        chips.after(box);
+        box.querySelectorAll(".po-chip").forEach((b) => b.onclick = () => pickTopic(b.dataset.t));
+      });
+    }
+    const fc = $("#poFixChips");
+    if (fc) {
+      fc.innerHTML = ["Сделай короче", "Добавь вопрос в конце", "Мягче тон", "Больше тепла", "Добавь мини-практику", "Добавь эмодзи", "Проще слова"].map((x) => '<button type="button" class="po-chip" data-i="' + x + '">' + x + "</button>").join("");
+      fc.querySelectorAll(".po-chip").forEach((b) => b.onclick = () => { $("#poFix").value = b.dataset.i; revise(); });
+    }
+  }
+  function pickTopic(t) {
+    $("#poTopic").value = t;
+    $("#poTopicList").value = t;
+    updatePreview();
+  }
+  function setGenBusy(on, label) {
+    genBusy = on;
+    ["#poGen", "#poRegen", "#poRegen2", "#poRevise", "#poCreate"].forEach((s) => { const e = $(s); if (e) e.disabled = on; });
+    if (on && label) gmsg(label);
+  }
+  async function generate(action) {
+    if (genBusy) return;
+    const topic = $("#poTopic").value.trim();
+    const cur = $("#poText").value.trim();
+    if (action === "regenerate" && !cur && !topic) return gmsg("Сначала создайте пост или выберите тему.", true);
+    const t0 = Date.now();
+    setGenBusy(true, action === "regenerate" ? "⏳ Пишу новый вариант… обычно 3–8 секунд." : "⏳ ИИ пишет пост" + (topic ? " на тему «" + topic + "»" : " на случайную тему") + "… обычно 3–8 секунд.");
+    let tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); if (genBusy) gmsg("⏳ ИИ пишет" + (action === "regenerate" ? " новый вариант" : " пост") + "… " + s + " с"); }, 1000);
+    try {
+      const r = await api("/admin/generate-text", { action, topic, text: action === "regenerate" ? cur : "" });
+      if (cur) undoStack.push(cur);
+      $("#poText").value = r.text || "";
+      if (r.topic && (!topic || r.random)) { $("#poTopic").value = r.topic; }
+      lastGenTopic = $("#poTopic").value.trim();
+      updatePreview();
+      const sec = ((Date.now() - t0) / 1000).toFixed(1);
+      gmsg("✅ " + (action === "regenerate" ? "Новый вариант готов" : "Пост готов") + " за " + sec + " с" + (r.random ? " (случайная тема: «" + r.topic + "»)" : "") + ". Проверьте текст: можно поправить руками, попросить ИИ исправить или сгенерировать заново. Потом выберите, что сделать с постом, и нажмите «📤 Отправить пост».");
+      if (window.innerWidth <= 860) $("#poText").scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) { gmsg("⚠️ " + e.message, true); }
+    finally { clearInterval(tick); setGenBusy(false); }
+  }
+  async function revise() {
+    if (genBusy) return;
+    const cur = $("#poText").value.trim();
+    const ins = $("#poFix").value.trim();
+    if (!cur) return gmsg("Сначала создайте или напишите текст поста.", true);
+    if (!ins) { gmsg("Напишите, что исправить — например: «сделай короче».", true); $("#poFix").focus(); return; }
+    const t0 = Date.now();
+    setGenBusy(true, "⏳ ИИ исправляет текст…");
+    try {
+      const r = await api("/admin/generate-text", { action: "revise", topic: $("#poTopic").value.trim(), text: cur, instruction: ins });
+      undoStack.push(cur);
+      $("#poText").value = r.text || "";
+      $("#poFix").value = "";
+      updatePreview();
+      gmsg("✅ Исправлено за " + ((Date.now() - t0) / 1000).toFixed(1) + " с. Если всё ещё не то — напишите ещё пожелание или верните прошлый вариант.");
+    } catch (e) { gmsg("⚠️ " + e.message, true); }
+    finally { setGenBusy(false); }
+  }
+  function ghNote() {
+    const n = $("#poGhNote"), vn = $("#poVideoNote");
+    const txt = ghReady
+      ? "GitHub соберёт пост дня с видео и аудио-разбором по выбранной теме за 1–3 минуты. Готовый черновик появится в ленте ниже и придёт в Telegram."
+      : "Сборка полного поста дня с видео и аудио-разбором запускается на GitHub, а для этого на сервере пока не задан GH_DISPATCH_TOKEN. Текст поста при этом пишется прямо здесь сразу — кнопкой «✨ Создать пост», к нему можно приложить свою картинку.";
+    if (n) n.textContent = txt;
+    if (vn) { vn.style.display = $("#poFormat").value === "video" ? "" : "none"; vn.textContent = "Видео к своему тексту из админки приложить нельзя — пост уйдёт текстом" + ($("#poImage").files[0] ? " с картинкой" : "") + ". Видео с аудио-разбором собирает «Собрать пост дня» ниже."; }
   }
 
   function init() {
@@ -369,21 +483,39 @@
       $("#poWhen").style.display = r.value === "schedule" && r.checked ? "" : "none";
       updatePreview();
     });
-    $("#poMode").onchange = () => { $("#poTextWrap").style.display = $("#poMode").value === "text" ? "" : "none"; updatePreview(); };
+    buildTopics();
+    $("#poTopicList").onchange = () => { if ($("#poTopicList").value) pickTopic($("#poTopicList").value); };
+    $("#poRandom").onclick = () => { const t = TOPICS_UI[Math.floor(Math.random() * TOPICS_UI.length)]; pickTopic(t.title); gmsg("🎲 Случайная тема: «" + t.title + "». Нажмите «✨ Создать пост»."); };
+    $("#poGen").onclick = () => generate($("#poText").value.trim() && $("#poTopic").value.trim() === lastGenTopic ? "regenerate" : "create");
+    $("#poRegen").onclick = () => generate("regenerate");
+    $("#poRegen2").onclick = () => generate("regenerate");
+    $("#poRevise").onclick = () => revise();
+    $("#poFix").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); revise(); } });
+    $("#poUndo").onclick = () => { if (!undoStack.length) return; $("#poText").value = undoStack.pop(); updatePreview(); gmsg("↩️ Вернул прошлый вариант."); };
+    $("#poFormat").onchange = ghNote;
+    $("#poGhBuild").onclick = async () => {
+      const topic = $("#poTopic").value.trim();
+      if (!ghReady) { ghNote(); $("#poGhBox").open = true; return gmsg("ℹ️ Сборка видео и аудио на GitHub пока недоступна: не задан GH_DISPATCH_TOKEN. Текст поста можно сделать прямо здесь — «✨ Создать пост».", true); }
+      if (!topic) return gmsg("Выберите или напишите тему для поста дня.", true);
+      try {
+        $("#poGhBuild").disabled = true;
+        const res = await api("/admin/create", { topic, text: "", format: "video", delivery: "review" });
+        gmsg(res.instant ? "✅ Черновик создан." : "⏳ GitHub собирает пост дня с видео — через 1–3 минуты он появится в ленте ниже и придёт в Telegram.");
+        setTimeout(() => refresh(true), 90000);
+      } catch (e) { gmsg("⚠️ " + e.message, true); } finally { $("#poGhBuild").disabled = false; }
+    };
     ["#poText", "#poTopic", "#poWhen"].forEach((s) => { const e = $(s); if (e) e.addEventListener("input", updatePreview); });
     ["#poImage", "#poFormat", "#poWhen"].forEach((s) => { const e = $(s); if (e) e.addEventListener("change", updatePreview); });
     updatePreview();
     $("#poCreate").onclick = async () => {
-      const mode = $("#poMode").value;
       const delivery = (document.querySelector('input[name="poDelivery"]:checked') || { value: "review" }).value;
       const body = {
         topic: $("#poTopic").value.trim(),
-        text: mode === "text" ? $("#poText").value.trim() : "",
-        format: $("#poFormat").value,
+        text: $("#poText").value.trim(),
+        format: "photo",
         delivery,
       };
-      if (mode === "topic" && !body.topic) return msg("Напишите тему поста.", true);
-      if (mode === "text" && !body.text) return msg("Напишите текст поста.", true);
+      if (!body.text) { msg("Сначала нажмите «✨ Создать пост» (или напишите свой текст).", true); gmsg("Сначала нажмите «✨ Создать пост» — ИИ напишет текст, и его можно будет проверить перед отправкой.", true); $("#poGen").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (delivery === "schedule") {
         const v = $("#poWhen").value;
         if (!v) return msg("Укажите дату и время.", true);
@@ -394,7 +526,7 @@
       const f = $("#poImage").files[0];
       try {
         $("#poCreate").disabled = true;
-        msg("Создаю…");
+        msg("Отправляю…");
         if (f) body.image_b64 = await fileToB64(f);
         const res = await api("/admin/create", body);
         if (res.instant) {
@@ -404,7 +536,7 @@
           msg(delivery === "review" ? "⏳ Готовлю черновик — через 1–3 минуты он появится здесь и придёт в Telegram." : delivery === "now" ? "⏳ Готовлю пост и опубликую его в канал через 1–3 минуты." : "⏳ Готовлю пост — он будет запланирован и придёт в Telegram с пометкой времени.");
           setTimeout(() => refresh(true), 90000);
         }
-        $("#poText").value = ""; $("#poTopic").value = ""; $("#poImage").value = "";
+        $("#poText").value = ""; $("#poTopic").value = ""; $("#poImage").value = ""; undoStack = []; lastGenTopic = null; gmsg("");
         updatePreview();
         refresh(true);
       } catch (err) { msg(err.message, true); } finally { $("#poCreate").disabled = false; }

@@ -102,19 +102,43 @@
 <div id="poUpcoming"></div></div>
 
 <div class="kb-box"><h3>➕ Новый пост</h3>
+<p class="kb-small" style="margin:0 0 12px"><b>Шаг 1.</b> Выберите тему из списка или напишите свою (можно оставить пустым — будет случайная тема). <b>Шаг 2.</b> Нажмите «✨ Создать пост» — ИИ напишет текст за несколько секунд. <b>Шаг 3.</b> Если нравится — отправьте пост. Если нет — поправьте текст руками, попросите ИИ исправить или сгенерируйте заново.</p>
 <div class="po-newgrid" style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:22px;align-items:start">
 <div>
-<div class="kb-g2"><div><label>Как сделать</label><select id="poMode"><option value="topic">По теме — бот напишет текст и сделает пост</option><option value="text">Свой текст</option></select></div>
-<div><label>Тема (для своего текста — необязательно)</label><input id="poTopic" placeholder="Например: внутренний критик"></div></div>
-<div id="poTextWrap" style="display:none"><label>Текст поста (до 1024 символов с фото, до 4096 без фото)</label><textarea id="poText" rows="7" maxlength="4096" placeholder="Напишите текст поста…"></textarea></div>
-<div class="kb-g2"><div><label>Своя картинка (необязательно)</label><input type="file" id="poImage" accept="image/*"></div>
-<div><label>Формат</label><select id="poFormat"><option value="photo">Фото / текст</option><option value="video">Видео</option></select></div></div>
-<label style="margin-top:10px">Что сделать с постом</label>
-<div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="review" checked style="width:auto;margin:0"> Отправить Марине на одобрение в Telegram</label></div>
+<label for="poTopicList"><b>1. Тема поста</b> — выберите из тем Марины</label>
+<div class="kb-row" style="gap:8px;align-items:center;flex-wrap:wrap"><select id="poTopicList" style="flex:1 1 260px;min-width:0"><option value="">— выберите тему из списка —</option></select>
+<button type="button" class="btn ghost sm" id="poRandom">🎲 Случайная тема</button></div>
+<div id="poChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+<label for="poTopic" style="margin-top:10px">Или напишите свою тему</label>
+<input id="poTopic" placeholder="Например: как перестать сравнивать себя с другими" autocomplete="off">
+<div id="poTopicChosen" class="kb-small" style="margin-top:6px"></div>
+<div class="kb-row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="poGen">✨ Создать пост</button>
+<button type="button" class="btn ghost sm" id="poRegen" style="display:none">🔄 Сгенерировать заново</button></div>
+<div id="poGenMsg" style="margin:8px 0;font-size:14px"></div>
+
+<div id="poTextWrap"><label for="poText"><b>2. Текст поста</b> — можно сразу править руками (до 1024 символов с фото, до 4096 без фото)</label>
+<textarea id="poText" rows="10" maxlength="4096" placeholder="Здесь появится текст, который напишет ИИ. Можно и сразу написать свой текст."></textarea></div>
+<div id="poFixBox" style="display:none;margin-top:10px;padding:12px;border:1px dashed #c9b79f;border-radius:12px;background:#fdfaf5">
+<label for="poFix" style="margin:0"><b>Не нравится? Напишите, что исправить</b></label>
+<div class="kb-row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><input id="poFix" placeholder="Например: сделай короче, добавь вопрос в конце, мягче тон…" style="flex:1 1 260px;min-width:0" autocomplete="off">
+<button type="button" class="btn sm" id="poRevise">✨ Исправить через ИИ</button></div>
+<div id="poFixChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+<div class="kb-row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn ghost sm" id="poRegen2">🔄 Сгенерировать заново</button>
+<button type="button" class="btn ghost sm" id="poUndo" style="display:none">↩️ Вернуть прошлый вариант</button></div>
+<p class="kb-small" style="margin:8px 0 0">Текст можно исправлять и прямо в поле выше — предпросмотр справа меняется сразу.</p>
+</div>
+
+<div class="kb-g2" style="margin-top:12px"><div><label>Своя картинка или видео (необязательно)</label><input type="file" id="poImage" accept="image/*"></div>
+<div><label>Формат</label><select id="poMode" style="display:none"><option value="text" selected>Текст</option></select><select id="poFormat"><option value="photo">Фото / текст</option><option value="video">Видео (сборка на GitHub)</option></select><div id="poVideoNote" class="kb-small" style="display:none;margin-top:6px"></div></div></div>
+<label style="margin-top:10px"><b>3. Что сделать с постом</b></label>
+<div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="review" checked style="width:auto;margin:0"> Сохранить черновиком и отправить Марине на одобрение в Telegram</label></div>
 <div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="now" style="width:auto;margin:0"> Опубликовать сразу в канал @koleso_uspeha</label></div>
 <div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="schedule" style="width:auto;margin:0"> Запланировать на дату и время</label> <input type="datetime-local" id="poWhen" style="display:none;max-width:260px;margin-top:6px"></div>
 <p class="kb-small">Запланированный пост выходит в канал автоматически в указанное время (Алматы). До этого его можно изменить или отменить — как здесь, так и в Telegram-боте.</p>
-<button type="button" class="btn" id="poCreate">Создать</button>
+<button type="button" class="btn" id="poCreate">📤 Отправить пост</button>
+<details id="poGhBox" style="margin-top:14px"><summary class="kb-small" style="cursor:pointer">🎬 Собрать пост дня с видео и аудио-разбором (GitHub)</summary>
+<p class="kb-small" id="poGhNote" style="margin:8px 0"></p>
+<button type="button" class="btn ghost sm" id="poGhBuild">🎬 Собрать пост дня по выбранной теме</button></details>
 </div>
 <div id="poPreviewWrap" style="position:sticky;top:12px">
 <div style="font-weight:700;margin-bottom:8px">👁 Как будет выглядеть пост в Telegram (@koleso_uspeha)</div>
@@ -130,7 +154,9 @@
 <div id="poPvBadge" style="margin-top:8px;display:inline-block;padding:6px 12px;border-radius:10px;font-size:14px;font-weight:600"></div>
 </div>
 </div>
-<style>@media (max-width:860px){.po-newgrid{grid-template-columns:1fr !important}#poPreviewWrap{position:static !important}}</style>
+<style>@media (max-width:860px){.po-newgrid{grid-template-columns:1fr !important}#poPreviewWrap{position:static !important}}
+.po-chip{border:1px solid #d8c7b0;background:#fff;border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;color:#4a3b2c;font-family:inherit}
+.po-chip:hover{background:#f6efe6}.po-chip.on{background:#7c5a3a;color:#fff;border-color:#7c5a3a}</style>
 </div>
 
 <div class="kb-box" style="margin-top:20px"><div class="kb-row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Черновики и посты</h3><button type="button" class="btn ghost sm" id="poRefresh">↻ Обновить</button></div>
@@ -183,5 +209,5 @@
 <div id="mcHint" class="kb-small" style="min-height:20px;margin:0 0 8px"></div><p class="kb-small" style="margin:0 0 10px">⚠️ Регистр, пробелы, знаки препинания и <b>кириллица игнорируются</b> — ключ учитывает только латинские буквы A–Z и цифры 0–9, их должно быть не меньше 8. Например, «Моя-Дверь 2027» как ключ не подойдёт.</p><button class="btn" id="mcApply">Применить свой мастер-ключ</button><div id="mcMsg" style="margin-top:12px"></div></div>
 </div></div>
 </div></main>
-<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=24"></script><script src="assets/kb/admin-hero.js?v=21"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=25"></script><script src="assets/kb/admin-hero.js?v=21"></script>
 </body></html>
