@@ -68,3 +68,15 @@ canvas.kb-story{width:100%;max-width:360px;aspect-ratio:9/16;border-radius:18px;
 .kb-navlink{color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:10px;font-weight:600;font-size:15px}.kb-navlink:hover{background:var(--bg2)}
 
 .kb-keybox{word-break:break-all;overflow-wrap:anywhere}
+
+/* Защищённый YouTube-плеер */
+.kb-yt-guard{position:absolute;z-index:3;background:transparent}
+.kb-yt-top{left:0;right:0;top:0;height:16%}
+.kb-yt-br{right:0;bottom:0;width:24%;height:13%;min-height:44px}
+.kb-player:fullscreen .kb-yt-top,.kb-player:-webkit-full-screen .kb-yt-top{height:12%}
+.kb-fs{position:absolute;z-index:4;right:8px;top:8px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(43,36,32,.62);color:#fff;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.kb-fs:hover{background:rgba(43,36,32,.85)}
+.kb-player.kb-shorts{aspect-ratio:9/16;max-width:380px;margin:0 auto}
+.kb-player.kb-shorts .kb-yt-br{width:40%}
+.kb-player:fullscreen,.kb-player:-webkit-full-screen{max-width:none;border-radius:0;background:#000}
+.kb-srcinfo.ok{color:var(--green);font-weight:700}.kb-srcinfo.bad{color:var(--accent-d);font-weight:700}

@@ -234,17 +234,19 @@
     F.points.value = (e.points || []).join("\n"); F.timecodes.value = (e.timecodes || []).map((t) => t.t + " " + t.label).join("\n"); F.materials.value = (e.materials || []).map((m) => m.title + " | " + m.url).join("\n");
     $("#eFormTitle").textContent = "✏️ Редактирование: " + e.title; $("#eSave").textContent = "💾 Сохранить видео в базу"; preview(); $("#videoForm").scrollIntoView({ behavior: "smooth" });
   }
-  function srcInfo() { const s = $("#eSrc").value.trim(); if (!s) { $("#eSrcInfo").textContent = ""; return null; } const e = window.KBPlayer.embed(s);
-    const kind = /youtube|youtu\.be/.test(s) ? "YouTube" : /vk(video)?\.(com|ru)/.test(s) ? "VK Видео" : /rutube/.test(s) ? "Rutube" : /kinescope/.test(s) ? "Kinescope" : /drive\.google/.test(s) ? "Google Drive" : /teleboss/.test(s) ? "Телебосс" : e && e.kind === "video" ? "видеофайл" : e && e.kind === "audio" ? "аудиофайл" : "внешняя ссылка";
-    $("#eSrcInfo").textContent = "Распознано: " + kind; return e; }
-  function preview() { srcInfo(); const F = $("#eForm"); const item = { video: { src: F.src.value.trim() }, audio: F.audio.value.trim() }; if (!item.video.src && !item.audio) { $("#ePlayer").innerHTML = ""; return; } window.KBPlayer.render($("#ePlayer"), item); }
-  $("#ePrev").onclick = preview; $("#eSrc").addEventListener("change", preview); $("#eSrc").addEventListener("input", srcInfo);
+  function srcInfo() { const s = $("#eSrc").value.trim(); const box = $("#eSrcInfo"); box.className = "kb-small"; if (!s) { box.textContent = ""; return null; } const e = window.KBPlayer.embed(s);
+    if (e && e.yt) { box.className = "kb-small kb-srcinfo ok"; box.innerHTML = "✅ YouTube распознан (код видео <span class=\"kb-mono\">" + e.id + "</span>) — откроется на сайте в защищённом плеере" + (e.shorts ? ", вертикальный формат Shorts" : "") + "."; return e; }
+    if (e && e.kind === "bad") { box.className = "kb-small kb-srcinfo bad"; box.textContent = "⚠️ Это ссылка YouTube, но код видео не найден. Скопируйте ссылку самого видео (например, youtu.be/… или youtube.com/watch?v=…). Ссылка на канал или плейлист не подойдёт."; return e; }
+    const kind = /vk(video)?\.(com|ru)/.test(s) ? "VK Видео" : /rutube/.test(s) ? "Rutube" : /kinescope/.test(s) ? "Kinescope" : /drive\.google/.test(s) ? "Google Drive" : /teleboss/.test(s) ? "Телебосс" : e && e.kind === "video" ? "видеофайл" : e && e.kind === "audio" ? "аудиофайл" : "внешняя ссылка";
+    box.textContent = "Распознано: " + kind; return e; }
+  function preview() { srcInfo(); const F = $("#eForm"); const item = { video: { src: window.KBPlayer.normalize(F.src.value) }, audio: F.audio.value.trim() }; if (!item.video.src && !item.audio) { $("#ePlayer").innerHTML = ""; return; } window.KBPlayer.render($("#ePlayer"), item); }
+  $("#ePrev").onclick = preview; $("#eSrc").addEventListener("change", preview); $("#eSrc").addEventListener("paste", () => setTimeout(preview, 50)); $("#eSrc").addEventListener("input", srcInfo);
   $("#eNew").onclick = () => { $("#eForm").reset(); $("#eForm").id.value = ""; $("#eFormTitle").textContent = "🎬 Добавить видео в базу"; $("#ePlayer").innerHTML = ""; $("#eSrcInfo").textContent = ""; };
   $("#eGoPub").onclick = () => openTab("pub");
   $("#eForm").onsubmit = async (ev) => {
     ev.preventDefault(); const F = ev.target, lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
     const obj = { id: F.id.value || "v" + Date.now().toString(36), title: F.title.value.trim(), program: F.program.value, kind: F.src.value.trim() ? "video" : (F.audio.value.trim() ? "audio" : "video"), date: F.date.value, duration: F.duration.value.trim(),
-      video: { src: F.src.value.trim() }, audio: F.audio.value.trim(), summary: F.summary.value.trim(), points: lines(F.points.value),
+      video: { src: window.KBPlayer.normalize(F.src.value) }, audio: F.audio.value.trim(), summary: F.summary.value.trim(), points: lines(F.points.value),
       timecodes: lines(F.timecodes.value).map((l) => { const m = l.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*[-—–]?\s*(.*)$/); return m ? { t: m[1], label: m[2] } : null; }).filter(Boolean),
       materials: lines(F.materials.value).map((l) => { const [t, u] = l.split("|").map((x) => x.trim()); return u ? { title: t, url: u } : null; }).filter(Boolean) };
     const i = data.items.findIndex((e) => e.id === obj.id); if (i >= 0) data.items[i] = obj; else data.items.push(obj);

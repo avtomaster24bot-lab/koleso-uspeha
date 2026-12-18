@@ -115,6 +115,20 @@ window.SITE_CONFIG = {
 
   /* ---------- ФОТО ВЕДУЩЕЙ ----------
      Положите фото в папку assets/img/ и впишите имя файла, напр. "assets/img/marina.jpg" */
+  /* ---------- ВИДЕО-ПРЕЗЕНТАЦИЯ МАРИНЫ (главная страница) ----------
+     src: путь к видеофайлу, например "assets/video/prezentaciya.mp4" (.mp4, .webm, .mov),
+          ИЛИ ссылка на YouTube: "https://youtu.be/...", "https://www.youtube.com/watch?v=...", /shorts/...
+     Пусто "" — на главной показывается обложка с портретом и надписью «Видео-презентация скоро здесь».
+     poster — картинка-обложка до нажатия «play».
+     format — "vertical" (вертикальное 9:16), "portrait" (почти квадратное/портретное 720×882 — как текущее видео Марины) или "horizontal" (16:9).
+              Пусто — определяется само: Shorts → вертикальное, остальное → горизонтальное. */
+  presentationVideo: {
+    src: "assets/video/prezentaciya.mp4",
+    poster: "assets/video/prezentaciya-poster.webp",
+    format: "portrait",
+    caption: "Видео-презентация · Марина Степанова"
+  },
+
   photos: {
     marina: "assets/img/marina.jpg"
   },

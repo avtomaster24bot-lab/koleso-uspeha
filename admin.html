@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#fbf6ef"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=15"></head>
+<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=21"></head>
 <body style="background:var(--bg2)">
 <header class="top"><div class="wrap"><a class="logo" href="./"><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни · админка</a>
 <nav style="display:flex;gap:4px"><a class="kb-navlink" href="./" target="_blank">Сайт ↗</a><a class="kb-navlink" href="baza.html" target="_blank">База ↗</a><a class="kb-navlink" href="#" id="out" style="display:none">Выйти</a></nav></div></header>
@@ -33,14 +33,44 @@
 <div id="cuHint" class="kb-small" style="min-height:20px;margin:0 0 8px"></div><p class="kb-small" style="margin:0 0 10px">⚠️ Регистр, пробелы, знаки препинания и <b>кириллица игнорируются</b> — ключ учитывает только латинские буквы A–Z и цифры 0–9, их должно быть не меньше 8. Например, «Моя-Дверь 2027» как ключ не подойдёт.</p><p class="kb-small" style="margin:0">Если поле заполнено, кнопка «Сменить общий ключ» установит ваш ключ вместо случайного. Если пусто — ключ сгенерируется автоматически.</p><div id="cuMsg" style="margin-top:12px"></div></div>
 </div><div class="kb-box" style="margin-top:22px"><h3>Действующие ключи</h3><div style="overflow:auto"><table id="kTable"></table></div><p class="kb-small">Ключи хранятся в базе только в зашифрованном виде. Сам ключ показывается при выдаче и остаётся в журнале этого браузера.</p></div></div>
 
-<div class="kb-pane" id="p-base"><div class="kb-g2" style="grid-template-columns:1fr 1.15fr">
+<div class="kb-pane" id="p-base">
+<div class="kb-box" id="heroCard" style="margin-bottom:20px">
+<div class="kb-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><h3 style="margin:0">🎬 Презентация на главной</h3><a class="btn ghost sm" href="./#video-prezentaciya" target="_blank" style="flex:0">Открыть на сайте ↗</a></div>
+<p class="kb-small" style="margin:6px 0 10px">Блок «Видео-презентация» на главной странице. Выберите, что показывать: видео, картинку или ссылку из соцсетей. Изменения появляются на сайте сразу после сохранения — публиковать на GitHub не нужно.</p>
+<p id="hmCur" class="kb-small" style="margin:0 0 12px">Загрузка…</p>
+<div class="kb-row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" class="btn sm" data-hk="video">🎬 Видео</button><button type="button" class="btn ghost sm" data-hk="image">🖼 Картинка</button><button type="button" class="btn ghost sm" data-hk="link">🔗 Ссылка из соцсетей</button></div>
+<div class="kb-g2" style="grid-template-columns:1.3fr .7fr;align-items:start">
+<div>
+<div id="hmVideo">
+<label>Загрузить видеофайл (MP4, WebM, MOV — до 24 МБ)</label><input type="file" id="hmVideoFile" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
+<label>…или прямая ссылка на видеофайл (.mp4)</label><input id="hmVideoUrl" placeholder="https://.../video.mp4">
+<p class="kb-small">Если ничего не выбрано, показывается стандартное видео Марины.</p>
+</div>
+<div id="hmImage" style="display:none">
+<label>Загрузить картинку (JPG, PNG, WebP — до 24 МБ)</label><input type="file" id="hmImageFile" accept="image/jpeg,image/png,image/webp,image/gif">
+<label>…или ссылка на картинку</label><input id="hmImageUrl" placeholder="https://.../photo.jpg">
+</div>
+<div id="hmLink" style="display:none">
+<label>Ссылка на видео из соцсетей или видеохостинга</label><input id="hmLinkUrl" placeholder="YouTube, VK Видео, RuTube, Vimeo, TikTok, Instagram">
+<p class="kb-small">Подойдут YouTube (watch, youtu.be, Shorts, в т.ч. «по ссылке»), VK Видео (vk.com/video…, vkvideo.ru), RuTube, Vimeo, TikTok, Instagram (reel / p), а также код «Встроить». Видео откроется во встроенном плеере прямо на сайте.</p>
+</div>
+<div id="hmUpInfo" class="kb-small" style="margin:4px 0 8px"></div>
+<div class="kb-row"><div><label>Подпись на карточке (необязательно)</label><input id="hmCaption" maxlength="120" placeholder="Видео-презентация · Марина Степанова"></div>
+<div><label>Формат карточки</label><select id="hmFormat"><option value="">Автоматически</option><option value="portrait">Портрет (как видео Марины)</option><option value="vertical">Вертикальное 9:16</option><option value="square">Квадрат</option><option value="horizontal">Горизонтальное 16:9</option></select></div></div>
+<div class="kb-row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn" id="hmSave" style="flex:0">💾 Сохранить на сайте</button><button type="button" class="btn ghost" id="hmReset" style="flex:0">↩️ Вернуть видео по умолчанию</button></div>
+<div id="hmMsg" style="margin-top:10px"></div>
+</div>
+<div><div class="kb-small" style="margin-bottom:6px"><b>Предпросмотр</b></div><figure class="pres-video" id="hmPrev" style="width:100%;max-width:280px"><div class="pv-stage"></div></figure><div id="hmDetect" class="kb-small" style="margin-top:8px"></div></div>
+</div></div>
+<div class="kb-g2" style="grid-template-columns:1fr 1.15fr">
 <div class="kb-box"><div class="kb-row"><h3 style="margin:0">Материалы базы</h3><select id="eFilter" style="max-width:260px;margin:0"></select></div><input id="eSearch" placeholder="🔍 Поиск" style="margin-top:12px"><div style="overflow:auto;max-height:720px"><table id="eTable"></table></div>
 <hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Программы / разделы</h3><div id="topicList"></div><div class="kb-row"><input id="tIcon" placeholder="🌙" style="max-width:70px;flex:0 0 70px"><input id="tTitle" placeholder="Новый раздел"><button class="btn ghost sm" id="tAdd" style="flex:0">+ Раздел</button></div></div>
 <div class="kb-box" id="videoForm"><h3 id="eFormTitle">🎬 Добавить видео в базу</h3><form id="eForm" class="kb-form"><input type="hidden" name="id">
 <label>Название</label><input name="title" required placeholder="Тренинг «Я вижу деньги» — запись 12.12">
 <div class="kb-row"><div><label>Программа / раздел</label><select name="program" id="eProg"></select></div><div><label>Длительность</label><input name="duration" placeholder="1:45:00"></div><div><label>Дата</label><input type="date" name="date"></div></div>
-<label>Ссылка на видео — Телебосс, YouTube, VK, Rutube, Kinescope, Google Drive, прямой .mp4 или videos/файл.mp4</label><div class="kb-row"><input name="src" id="eSrc" placeholder="https://..." style="flex:3;margin:0"><button type="button" class="btn ghost sm" id="ePrev" style="flex:0">👁 Предпросмотр</button></div>
+<label>▶️ Ссылка на видео с YouTube (подойдёт и Телебосс, VK, Rutube, Kinescope, Google Drive, прямой .mp4 или videos/файл.mp4)</label><div class="kb-row"><input name="src" id="eSrc" placeholder="https://youtu.be/... или https://www.youtube.com/watch?v=..." style="flex:3;margin:0"><button type="button" class="btn ghost sm" id="ePrev" style="flex:0">👁 Предпросмотр</button></div>
 <div id="eSrcInfo" class="kb-small" style="margin:6px 0 10px"></div>
+<p class="kb-small" style="margin:-4px 0 10px">Вставьте любую ссылку с YouTube-канала: <span class="kb-mono">youtube.com/watch?v=…</span>, <span class="kb-mono">youtu.be/…</span>, <span class="kb-mono">youtube.com/shorts/…</span>, <span class="kb-mono">/live/…</span>, <span class="kb-mono">/embed/…</span> или код «Поделиться → Встроить». Подойдут и видео с доступом «По ссылке» (unlisted). Видео откроется прямо на сайте во встроенном защищённом плеере — без кнопки скачивания и без перехода на YouTube.</p>
 <div id="ePlayer" style="margin-bottom:12px"></div>
 <label>Аудио (необязательно): assets/audio/….mp3 или ссылка</label><input name="audio" placeholder="assets/audio/modul-1.mp3">
 <label>Описание</label><textarea name="summary"></textarea><label>Что получит участник (каждый пункт с новой строки)</label><textarea name="points"></textarea>
@@ -129,5 +159,5 @@
 <div id="mcHint" class="kb-small" style="min-height:20px;margin:0 0 8px"></div><p class="kb-small" style="margin:0 0 10px">⚠️ Регистр, пробелы, знаки препинания и <b>кириллица игнорируются</b> — ключ учитывает только латинские буквы A–Z и цифры 0–9, их должно быть не меньше 8. Например, «Моя-Дверь 2027» как ключ не подойдёт.</p><button class="btn" id="mcApply">Применить свой мастер-ключ</button><div id="mcMsg" style="margin-top:12px"></div></div>
 </div></div>
 </div></main>
-<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=15"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=18"></script><script src="assets/kb/admin-posts.js?v=20"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=21"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=20"></script><script src="assets/kb/admin-hero.js?v=21"></script>
 </body></html>

@@ -959,6 +959,87 @@ async function adminSync(env, body, cors) {
   return json({ ok: true, master_synced: !!st.master, recovery_count: (st.recovery || []).length }, 200, cors);
 }
 
+/* ---------- Презентация на главной (index.html): видео / картинка / ссылка из соцсетей ---------- */
+const HERO_KV = "site:hero_media";
+const HERO_MAX = 24 * 1024 * 1024; // лимит значения KV — 25 МБ
+const heroCors = () => ({
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Range",
+  "Access-Control-Expose-Headers": "Content-Range, Accept-Ranges, Content-Length",
+});
+async function heroPublic(req, env, url) {
+  const cors = heroCors();
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "GET" && req.method !== "HEAD") return new Response("method", { status: 405, headers: cors });
+  if (url.pathname === "/public/hero-media") {
+    const v = (await kvGet(env, HERO_KV)) || { type: "default" };
+    return json({ ok: true, media: v }, 200, { ...cors, "Cache-Control": "no-cache" });
+  }
+  const m = url.pathname.match(/^\/public\/media\/([a-z0-9]{6,40})$/);
+  if (!m) return new Response("not found", { status: 404, headers: cors });
+  const meta = await kvGet(env, "hero:meta:" + m[1]);
+  const buf = await env.KV.get("hero:media:" + m[1], "arrayBuffer");
+  if (!buf) return new Response("not found", { status: 404, headers: cors });
+  const size = buf.byteLength;
+  const h = { ...cors, "Content-Type": (meta && meta.ct) || "application/octet-stream", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" };
+  const range = req.headers.get("Range");
+  const rm = range && range.match(/bytes=(\d*)-(\d*)/);
+  if (rm) {
+    let start = rm[1] === "" ? null : parseInt(rm[1], 10), end = rm[2] === "" ? null : parseInt(rm[2], 10);
+    if (start === null) { start = Math.max(0, size - (end || 0)); end = size - 1; }
+    if (end === null || end >= size) end = size - 1;
+    if (start >= size || start > end) return new Response(null, { status: 416, headers: { ...h, "Content-Range": "bytes */" + size } });
+    h["Content-Range"] = "bytes " + start + "-" + end + "/" + size;
+    h["Content-Length"] = String(end - start + 1);
+    return new Response(req.method === "HEAD" ? null : buf.slice(start, end + 1), { status: 206, headers: h });
+  }
+  h["Content-Length"] = String(size);
+  return new Response(req.method === "HEAD" ? null : buf, { headers: h });
+}
+function heroClean(body, origin) {
+  const type = ["default", "video", "image", "link"].includes(body.type) ? body.type : null;
+  if (!type) return { error: "Неизвестный тип" };
+  const out = { type, caption: String(body.caption || "").trim().slice(0, 120), format: ["", "portrait", "vertical", "horizontal", "square"].includes(body.format) ? (body.format || "") : "", updated_at: new Date().toISOString() };
+  if (type === "default") return { media: out };
+  let src = String(body.src || "").trim().slice(0, 1000);
+  if (!src) return { error: "Не указан файл или ссылка" };
+  const local = /^\/public\/media\/[a-z0-9]{6,40}$/.test(src);
+  if (!local && !/^https:\/\/[^\s"'<>]+$/i.test(src) && !/^assets\/[\w\-./]+\.(mp4|webm|mov|m4v|jpe?g|png|webp|gif)$/i.test(src)) return { error: "Ссылка должна начинаться с https://" };
+  out.src = src;
+  if (body.poster && /^(\/public\/media\/[a-z0-9]{6,40}|https:\/\/[^\s"'<>]+|assets\/[\w\-./]+)$/i.test(String(body.poster))) out.poster = String(body.poster);
+  return { media: out };
+}
+async function heroAdmin(req, env, url, cors) {
+  const path = url.pathname;
+  if (path === "/admin/hero-media" && req.method === "GET") {
+    const v = (await kvGet(env, HERO_KV)) || { type: "default" };
+    return json({ ok: true, media: v }, 200, cors);
+  }
+  if (path === "/admin/hero-media" && req.method === "POST") {
+    let body = {}; try { body = await req.json(); } catch {}
+    const r = heroClean(body);
+    if (r.error) return json({ ok: false, error: r.error }, 400, cors);
+    await kvPut(env, HERO_KV, r.media);
+    return json({ ok: true, media: r.media }, 200, cors);
+  }
+  if (path === "/admin/hero-upload" && req.method === "POST") {
+    const ct = String(req.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    const okType = /^(video\/(mp4|webm|quicktime|x-m4v)|image\/(jpeg|png|webp|gif))$/.test(ct);
+    if (!okType) return json({ ok: false, error: "Поддерживаются видео MP4/WebM/MOV и картинки JPG/PNG/WebP/GIF" }, 415, cors);
+    const len = parseInt(req.headers.get("Content-Length") || "0", 10);
+    if (len > HERO_MAX) return json({ ok: false, error: "Файл больше 24 МБ. Сожмите видео или загрузите его на YouTube и вставьте ссылку." }, 413, cors);
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength) return json({ ok: false, error: "Пустой файл" }, 400, cors);
+    if (buf.byteLength > HERO_MAX) return json({ ok: false, error: "Файл больше 24 МБ. Сожмите видео или загрузите его на YouTube и вставьте ссылку." }, 413, cors);
+    const id = Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(4))).map((x) => x.toString(16).padStart(2, "0")).join("");
+    await env.KV.put("hero:media:" + id, buf);
+    await kvPut(env, "hero:meta:" + id, { ct, size: buf.byteLength, at: new Date().toISOString() });
+    return json({ ok: true, id, url: "/public/media/" + id, ct, size: buf.byteLength }, 200, cors);
+  }
+  return null;
+}
+
 async function adminApi(req, env, url) {
   const cors = {
     "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
@@ -978,8 +1059,10 @@ async function adminApi(req, env, url) {
   }
 
   const path = url.pathname;
+  if (path.startsWith("/admin/hero-")) { const hr = await heroAdmin(req, env, url, cors); if (hr) return hr; }
   let body = {};
   if (req.method === "POST") { try { body = await req.json(); } catch {} }
+
 
   if (path === "/admin/sync" && req.method === "POST") return adminSync(env, body, cors);
 
@@ -1130,6 +1213,7 @@ export default {
       return new Response("ok");
     }
 
+    if (url.pathname.startsWith("/public/")) return heroPublic(req, env, url);
     if (url.pathname.startsWith("/job/")) return jobApi(req, env, url);
     if (url.pathname.startsWith("/admin/")) return adminApi(req, env, url);
 
