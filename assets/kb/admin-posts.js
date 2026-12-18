@@ -90,8 +90,10 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' +
       '<span style="background:' + bg + ';padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600">' + label + '</span>' +
       '<span style="font-size:13px;color:var(--muted)">' + esc(d.day) + (d.topic ? " · " + esc(d.topic) : "") + (d.media === "video" ? " · видео" : "") + '</span>' +
+      (d.has_audio ? '<span style="background:#efe6fb;color:#5b3a8c;padding:3px 10px;border-radius:999px;font-size:13px" title="После публикации под видео ответом выйдет аудио-разбор">🎧 + аудио-разбор</span>' : "") +
       (d.publish_at && d.status === "scheduled" ? '<span style="font-size:13px;color:#1b4f9c">⏰ ' + esc(fmt(d.publish_at)) + ' (Алматы)</span>' : "") +
       (d.link ? ' <a href="' + esc(d.link) + '" target="_blank" style="font-size:13px">Открыть в канале ↗</a>' : "") +
+      (d.audio_error ? '<span style="font-size:13px;color:#a33">⚠️ аудио-разбор не отправился</span>' : "") +
       '</div>' +
       '<div class="po-text" style="white-space:pre-wrap;font-size:14px;line-height:1.45;margin:8px 0">' + esc(d.text) + '</div>' +
       '<div class="po-edit" style="display:none;margin:8px 0"><textarea rows="7" maxlength="' + (d.media === "text" ? 4096 : 1024) + '" style="width:100%">' + esc(d.text) + '</textarea>' +

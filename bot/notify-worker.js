@@ -337,6 +337,7 @@ function draftView(d) {
     link: d.link || "", publish_at: d.publish_at || "", delivery: d.delivery || "",
     manual: !!d.manual, replaces: d.replaces || null, edited_at: d.edited_at || "",
     recipients: (d.messages || []).length, has_media: !!(d.file_id || d.has_stored_media),
+    has_audio: !!(d.has_audio || d.audio_file_id), audio_sent: !!d.channel_audio_message_id, audio_error: d.audio_error || "",
   };
 }
 
@@ -408,16 +409,33 @@ async function publishDraft(env, d, who) {
 
   const mid = res.result.message_id;
   // Если к черновику привязано аудио (ежедневный пост с аудио-разбором), прикрепим ответом
-  if (d.audio_file_id) {
-    await tg(env, "sendAudio", {
-      chat_id: channel,
-      audio: d.audio_file_id,
+  if (d.audio_file_id || d.has_audio) {
+    const audioMeta = {
       reply_to_message_id: mid,
       disable_notification: true,
-      title: d.topic || "Код счастливой жизни",
-      performer: "Внутрикод · голос диктора",
-      caption: "🎧 Послушать подробнее: что это, кому подходит и что даёт.",
-    });
+      title: d.audio_title || d.topic || "Код счастливой жизни",
+      performer: d.audio_performer || "Внутрикод · голос диктора",
+      caption: d.audio_caption || "🎧 Послушать подробнее: что это, кому подходит и что даёт.",
+    };
+    let ar = { ok: false };
+    if (d.audio_file_id) ar = await tg(env, "sendAudio", { chat_id: channel, audio: d.audio_file_id, ...audioMeta });
+    if (!ar.ok && d.has_audio) {
+      const abuf = await env.KV.get("audio:" + d.id, "arrayBuffer");
+      if (abuf) {
+        const afd = new FormData();
+        afd.append("chat_id", channel);
+        for (const [k, v] of Object.entries(audioMeta)) afd.append(k, String(v));
+        afd.append("audio", new Blob([abuf], { type: "audio/mpeg" }), "vnutrikod.mp3");
+        ar = await tg(env, "sendAudio", afd, true);
+      }
+    }
+    if (ar.ok) {
+      d.channel_audio_message_id = ar.result.message_id;
+      if (ar.result.audio && ar.result.audio.file_id) d.audio_file_id = ar.result.audio.file_id;
+    } else {
+      d.audio_error = (ar && ar.description) || "аудио-разбор не отправлен";
+      console.log("audio reply failed", d.id, d.audio_error);
+    }
   }
 
   d.status = "published";
@@ -760,6 +778,30 @@ async function jobApi(req, env, url) {
     return json({ ok: true, bytes: buf.byteLength });
   }
 
+  if (path === "/job/audio" && req.method === "POST") {
+    const id = url.searchParams.get("id") || "";
+    if (!id) return json({ ok: false, error: "id required" }, 400);
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > 20 * 1024 * 1024) return json({ ok: false, error: "bad audio size" }, 400);
+    await env.KV.put("audio:" + id, buf);
+    const d = await kvGet(env, "draft:" + id);
+    if (d) {
+      d.has_audio = true;
+      const t = url.searchParams.get("title"), pf = url.searchParams.get("performer"), cp = url.searchParams.get("caption");
+      if (t) d.audio_title = t.slice(0, 120);
+      if (pf) d.audio_performer = pf.slice(0, 120);
+      if (cp) d.audio_caption = cp.slice(0, 200);
+      await kvPut(env, "draft:" + id, d);
+    }
+    return json({ ok: true, bytes: buf.byteLength });
+  }
+
+  if (path === "/job/audio" && req.method === "GET") {
+    const a = await env.KV.get("audio:" + url.searchParams.get("id"), "arrayBuffer");
+    if (!a) return new Response("not found", { status: 404 });
+    return new Response(a, { headers: { "Content-Type": "audio/mpeg" } });
+  }
+
   if (path === "/job/image" && req.method === "GET") {
     const img = await env.KV.get("image:" + url.searchParams.get("id"), "arrayBuffer");
     if (!img) return new Response("not found", { status: 404 });
@@ -803,6 +845,8 @@ async function jobApi(req, env, url) {
       file_id: body.file_id || "",
       audio_file_id: body.audio_file_id || "",
       has_stored_media: !!body.has_stored_media,
+      has_audio: !!body.has_audio,
+      audio_title: body.audio_title || "",
       messages: body.messages || [],
       created_at: new Date().toISOString(),
       published_at: body.status === "published" ? new Date().toISOString() : "",
@@ -969,6 +1013,19 @@ async function adminApi(req, env, url) {
     return json({ ok: true, auto_approve: m.auto_approve, updated_at: m.updated_at }, 200, cors);
   }
 
+  if (path === "/admin/audio" && req.method === "GET") {
+    const id = url.searchParams.get("id") || "";
+    const d = id ? await kvGet(env, "draft:" + id) : null;
+    if (!d) return new Response("not found", { status: 404, headers: cors });
+    const stored = await env.KV.get("audio:" + id, "arrayBuffer");
+    if (stored) return new Response(stored, { headers: { ...cors, "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=300" } });
+    if (d.audio_file_id && env.BOT_TOKEN) {
+      const f = await fetchTelegramFile(env, d.audio_file_id);
+      if (f) return new Response(f.buf, { headers: { ...cors, "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=300" } });
+    }
+    return new Response("no audio", { status: 404, headers: cors });
+  }
+
   if (path === "/admin/media" && req.method === "GET") {
     const id = url.searchParams.get("id") || "";
     const d = id ? await kvGet(env, "draft:" + id) : null;
@@ -1016,6 +1073,7 @@ async function adminApi(req, env, url) {
     if (d.status === "published") return json({ ok: false, error: "Опубликованный пост удалить из истории нельзя" }, 400, cors);
     await env.KV.delete("draft:" + id);
     await env.KV.delete("image:" + id);
+    await env.KV.delete("audio:" + id);
     return json({ ok: true }, 200, cors);
   }
 
