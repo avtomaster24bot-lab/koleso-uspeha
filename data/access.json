@@ -4,14 +4,14 @@
  "keys": [
   {
    "id": "knCmceOd",
-   "kid": "c76dd8",
-   "created": "2026-12-13",
+   "kid": "e6782b",
+   "created": "2026-12-18",
    "label": "Мастер-ключ (админ)",
    "role": "admin",
    "expires": null,
-   "salt": "hHNDO0rGLj3+vAte0lluXQ==",
-   "iv": "ln9lDODEd1IeS88L",
-   "ct": "ucRdAxUtwmE2nPxwGpwt1Q6JCR+BCusf+cMSmSKg9bx/1VdKNHlVlGeOQbG7PKOP"
+   "salt": "Z2SsJiBzoS+G7qnGVn/Suw==",
+   "iv": "/3ev/Sap91ifc+7g",
+   "ct": "WZiM6FF/fUsOgVAB/z2L2yVf6x2JJb5I7fk99CoijGa5xBbtC6NbjH7/LLfCcg/S"
   },
   {
    "id": "kw8ZnVs7t",
