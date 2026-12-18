@@ -832,9 +832,10 @@ async function handleCommand(env, msg) {
   if (/^\/drafts/.test(text)) {
     const list = (await listDrafts(env)).filter((d) => ["pending", "scheduled", "waiting_reviewer", "redo_requested"].includes(d.status));
     if (!list.length) { await reply("Сейчас нет черновиков, ожидающих решения."); return true; }
-    const names = { pending: "ждёт решения", scheduled: "запланирован", waiting_reviewer: "ждёт проверяющего", redo_requested: "готовится новый вариант" };
-    const lines = list.map((d) => "• " + d.day + " · " + (d.topic || "без темы") + " · " + (names[d.status] || d.status) + (d.media === "video" ? " · видео" : "") + "\n  " + d.text.slice(0, 90).replace(/\n/g, " ") + "…");
-    await reply("📝 Черновики:\n\n" + lines.join("\n"));
+    const names = { pending: "⏳ ждёт одобрения", scheduled: "⏰ ждёт своего часа", waiting_reviewer: "⏳ ждёт одобрения (проверяющий ещё не нажал /start)", redo_requested: "🔄 готовится новый вариант" };
+    const stName = (d) => (names[d.status] || d.status) + (d.status === "scheduled" && d.publish_at ? " — выйдет автоматически " + fmtAlmaty(d.publish_at) : "");
+    const lines = list.map((d) => "• " + d.day + " · " + (d.topic || "без темы") + " · " + stName(d) + (d.media === "video" ? " · видео" : "") + "\n  " + d.text.slice(0, 90).replace(/\n/g, " ") + "…");
+    await reply("📝 Черновики:\n\n" + lines.join("\n") + "\n\nПод каждым черновиком ниже — кнопки «✅ Опубликовать», «✏️ Править», «🔄 Переделать», «❌ Отменить».");
     for (const d of list.slice(0, 10)) {
       if ((d.messages || []).some((m) => String(m.chat_id) === String(chat.id))) continue;
       if (d.file_id) await sendDraftTo(env, d, chat.id); else await sendStoredDraft(env, d, chat.id);
@@ -1076,7 +1077,10 @@ async function jobApi(req, env, url) {
     if (body.file_id) d.file_id = body.file_id;
     if (body.audio_file_id) d.audio_file_id = body.audio_file_id;
     if (body.messages) d.messages = body.messages;
-    d.status = (d.messages && d.messages.length) ? (d.delivery === "schedule" ? "scheduled" : "pending") : "waiting_reviewer";
+    // Запланированный черновик (например, пост дня в авторежиме, собранный в 09:00) остаётся «scheduled»,
+    // даже если проверяющим ещё некуда отправить сообщение — иначе cron в 10:00 его не опубликует.
+    const keepScheduled = d.delivery === "schedule" && !!d.publish_at;
+    d.status = keepScheduled ? "scheduled" : ((d.messages && d.messages.length) ? "pending" : "waiting_reviewer");
     d.sent_at = new Date().toISOString();
     await kvPut(env, "draft:" + d.id, d);
     if (!d.manual) await kvPut(env, "day:" + d.day, d.id);
