@@ -18,7 +18,7 @@ window.KB_CONFIG = {
   /* ---------- ОПОВЕЩЕНИЯ О ЗАЯВКАХ ----------
      Адрес прокси-бота (bot/notify-worker.js — Cloudflare Worker; токен Telegram-бота хранится в нём, на сайте НЕ светится).
      Пусто → заявка открывается в Telegram Марины с готовым текстом (+ копируется в буфер). */
-  notifyEndpoint: "",
+  notifyEndpoint: "https://koleso-notify.avtomaster24bot.workers.dev/",
 
   /* ---------- ОПЛАТА ---------- (аудитория — русскоязычные люди в любой стране) */
   payment: {

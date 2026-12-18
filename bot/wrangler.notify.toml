@@ -1,0 +1,30 @@
+# Воркер бота @Kod_uspex_bot («Код счастливой жизни» — Марина Степанова):
+# - уведомления о заявках с сайта (в Telegram Марине @MarinaNew);
+# - вебхук Telegram (/tg): команды /start /help /mode /drafts /new /cancel,
+#   переключение режима «Автоодобрение / С одобрения», кнопки черновиков
+#   «✅ Опубликовать», «🔄 Переделать», «❌ Отменить», «✏️ Править»;
+# - API для админки (/admin/*) и GitHub Actions (/job/*).
+#
+# Деплой: npx wrangler deploy --config bot/wrangler.notify.toml
+# Секреты (задаются через wrangler secret put, в коде не хранятся):
+#   ADMIN_KEY, BOT_TOKEN, WEBHOOK_SECRET, JOB_SECRET, GH_DISPATCH_TOKEN, CHAT_ID (опц.)
+name = "koleso-notify"
+main = "notify-worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGIN = "https://avtomaster24bot-lab.github.io"
+REVIEWERS = "MarinaNew,GrifRift555"
+MARINA_USERNAME = "MarinaNew"
+CHANNEL = "@koleso_uspeha"
+GH_REPO = "avtomaster24bot-lab/kod-zhizni-ai"
+GH_WORKFLOW = "daily-content.yml"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "37f86b8ae0344516aa789aa641deefcc"
+
+# Публикация запланированных постов (каждые 5 минут)
+[triggers]
+crons = ["*/5 * * * *"]

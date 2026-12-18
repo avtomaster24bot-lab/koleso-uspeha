@@ -25,7 +25,7 @@
       if (!r.cek) { $("#merr").innerHTML = '<div class="kb-note">' + (recMode ? "Неверный код восстановления. Проверьте написание (регистр и дефисы не важны)." : "Неверный мастер-ключ") + "</div>"; sessionStorage.removeItem("ksj_m"); return; }
       cek = r.cek; data = r.data; data.programs = data.programs || []; data.items = data.items || []; recoveryLogin = !!(r.entry && r.entry.recovery); recUsedId = recoveryLogin ? r.entry.id : ""; sessionStorage.setItem("ksj_m", $("#mk").value); $("#mk").value = "";
       if (access.instant && access.instant.log) { try { const remote = await V.decryptJSON(cek, access.instant.log), l = instLog(), have = new Set(l.map((x) => x.jti)); remote.forEach((x) => { if (!have.has(x.jti)) l.push(x); }); saveInst(l); } catch (_) {} }
-      $("#lock").style.display = "none"; $("#adm").style.display = ""; $("#out").style.display = ""; init();
+      $("#lock").style.display = "none"; $("#adm").style.display = ""; $("#out").style.display = ""; init(); if (window.KSJSync) window.KSJSync.flush();
     } catch (err) { $("#merr").innerHTML = '<div class="kb-note">Ошибка загрузки базы: ' + esc(err.message) + "</div>"; }
     finally { $("#mbtn").textContent = "Войти"; }
   };
@@ -67,15 +67,18 @@
     };
   }
   async function setMaster(key) {
+    const prevAuth = sessionStorage.getItem("ksj_m") || "";
     access.keys = access.keys.filter((k) => (k.role !== "admin" || k.recovery) && !(recUsedId && k.id === recUsedId));
     access.keys.unshift(await V.wrap(cek, key, { label: "Мастер-ключ (админ)", role: "admin", expires: null }));
     const hadUsed = !!recUsedId; recUsedId = ""; recoveryLogin = false; $("#recBanner").style.display = "none";
-    await persist(); sessionStorage.setItem("ksj_m", key); renderKeys(); renderRecovery(); return hadUsed;
+    await persist(); sessionStorage.setItem("ksj_m", key);
+    if (window.KSJSync) { window.KSJSync.master(key, prevAuth); if (hadUsed) window.KSJSync.recoveryKeep(access.keys.filter((k) => k.recovery).map((k) => k.kid), key); }
+    renderKeys(); renderRecovery(); return hadUsed;
   }
   function renderRecovery() {
     const rc = access.keys.filter((k) => k.recovery);
     $("#rcTable").innerHTML = rc.length ? "<tr><th>Код</th><th>Создан</th><th></th></tr>" + rc.map((k) => "<tr><td>" + esc(k.label) + (k.id === recUsedId ? ' <span class="kb-tag lk">использован</span>' : "") + "</td><td>" + esc(k.created || "") + '</td><td><button class="btn ghost sm" data-rcr="' + k.id + '">Отозвать</button></td></tr>').join("") : '<tr><td class="kb-small">Резервных кодов пока нет.</td></tr>';
-    $$("#rcTable [data-rcr]").forEach((b) => b.onclick = async () => { if (!confirm("Отозвать этот резервный код? Отзыв заработает после публикации.")) return; access.keys = access.keys.filter((k) => k.id !== b.dataset.rcr); await persist(); renderRecovery(); renderKeys(); toast("Код отозван — опубликуйте изменения"); });
+    $$("#rcTable [data-rcr]").forEach((b) => b.onclick = async () => { if (!confirm("Отозвать этот резервный код? Отзыв заработает после публикации.")) return; access.keys = access.keys.filter((k) => k.id !== b.dataset.rcr); await persist(); if (window.KSJSync) window.KSJSync.recoveryKeep(access.keys.filter((k) => k.recovery).map((k) => k.kid)); renderRecovery(); renderKeys(); toast("Код отозван — опубликуйте изменения"); });
   }
   function recoveryText(codes) {
     return "РЕЗЕРВНЫЕ КОДЫ ВОССТАНОВЛЕНИЯ — админка «Код счастливой жизни»\nСоздано: " + new Date().toLocaleString("ru-RU") + "\nАдминка: " + SITE + "admin.html\n\n" + codes.map((c, i) => "Код " + (i + 1) + ":  " + c).join("\n") +
@@ -98,7 +101,7 @@
       if (access.keys.some((k) => k.recovery) && !confirm("Старые резервные коды будут заменены и перестанут работать после публикации. Продолжить?")) return;
       access.keys = access.keys.filter((k) => !k.recovery); recUsedId = ""; const codes = [];
       for (let i = 1; i <= RC_COUNT; i++) { const code = genRecovery(); codes.push(code); access.keys.push(await V.wrap(cek, code, { label: "Код восстановления " + i, role: "admin", recovery: true, expires: null })); }
-      await persist(); renderRecovery(); renderKeys();
+      await persist(); if (window.KSJSync) window.KSJSync.recovery(codes); renderRecovery(); renderKeys();
       $("#rcOut").innerHTML = '<div class="kb-note"><b>Сохраните коды сейчас — повторно они не покажутся.</b></div><div id="rcCodes">' + codes.map((c) => '<div class="kb-keybox" style="margin-top:8px">' + esc(c) + "</div>").join("") + '</div><div class="kb-row" style="margin-top:12px"><button class="btn sm" id="rcCopy">📋 Скопировать</button><button class="btn ghost sm" id="rcDl">⬇️ Скачать .txt</button><button class="btn ghost sm" id="rcPrint">🖨 Распечатать</button></div><div class="kb-note">Коды заработают на сайте только после <b>«🚀 Опубликовать на GitHub»</b> (или скачайте access.json и загрузите в репозиторий).</div>';
       const txt = recoveryText(codes);
       $("#rcCopy").onclick = () => { copy(txt); toast("Коды скопированы"); };

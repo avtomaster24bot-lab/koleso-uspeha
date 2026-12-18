@@ -11,7 +11,7 @@
 <form id="mf"><div style="position:relative"><input id="mk" type="password" autocomplete="off" placeholder="Мастер-ключ" style="text-align:center;padding-right:44px"><button type="button" id="mkToggle" title="Показать ключ" style="position:absolute;right:8px;top:8px;background:none;border:0;cursor:pointer;font-size:18px;padding:6px">👁️</button></div><button class="btn" style="width:100%" id="mbtn">Войти</button></form><div id="merr"></div><p class="kb-small" style="margin:14px 0 0"><a href="#" id="recLink">Забыли мастер-ключ? Войти по коду восстановления</a></p></div></div>
 <main id="adm" style="display:none"><div class="wrap" style="padding-bottom:60px">
 <div class="kb-tabs" id="tabs">
-<button data-p="keys" class="on">🔑 Ключи доступа</button><button data-p="base">🎬 Видео и база знаний</button><button data-p="plan">🗓 Контент-план</button><button data-p="gen">✍️ Генератор постов</button><button data-p="stories">📱 Stories 9:16</button><button data-p="video">🎞 Обработка видео</button><button data-p="pub">🚀 Публикация</button></div>
+<button data-p="keys" class="on">🔑 Ключи доступа</button><button data-p="base">🎬 Видео и база знаний</button><button data-p="posts">📝 Посты</button><button data-p="plan">🗓 Контент-план</button><button data-p="gen">✍️ Генератор постов</button><button data-p="stories">📱 Stories 9:16</button><button data-p="video">🎞 Обработка видео</button><button data-p="pub">🚀 Публикация</button></div>
 <div id="recBanner" class="kb-note" style="display:none;margin:18px 0 0;background:#fde9c9;border-color:#e0a24a;font-size:16px">🛟 <b>Вы вошли по резервному коду.</b> Прямо сейчас задайте новый мастер-ключ: вкладка «🚀 Публикация» → «Сменить мастер-ключ» → «Свой ключ». Затем нажмите «Опубликовать на GitHub». <button type="button" class="btn sm" id="recGo" style="margin-left:8px">Задать новый мастер-ключ →</button></div>
 <div id="dirty" class="kb-note" style="display:none">⚠️ Есть неопубликованные изменения. Откройте вкладку <b>«Публикация»</b> и нажмите «Опубликовать на GitHub» (или скачайте access.json). <button type="button" class="btn ghost sm" id="dirtyReset" style="margin-left:8px">↩️ Отменить изменения</button></div>
 
@@ -55,6 +55,35 @@
 <div class="kb-row"><button type="button" class="btn ghost sm" id="vfUp">⬆️ Загрузить в репозиторий (videos/, до 95 МБ)</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://studio.youtube.com/">YouTube Studio ↗</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://drive.google.com/drive/my-drive">Google Drive ↗</a></div><div id="vfMsg"></div></details>
 </div></div></div>
 
+
+<div class="kb-pane" id="p-posts">
+<div class="kb-box" style="margin-bottom:20px">
+<div class="kb-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+<div><h3 style="margin:0 0 6px">⚙️ Режим публикации постов (@koleso_uspeha)</h3><span id="poModeBadge" style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:700;background:#fff3cd;color:#7c5200">Загрузка…</span></div>
+<button type="button" class="btn" id="poModeBtn">Переключить режим</button>
+</div>
+<p id="poModeDesc" class="kb-small" style="margin:10px 0 0"></p>
+<div id="poBotWarn" class="kb-note" style="display:none;margin-top:12px"></div>
+</div>
+
+<div class="kb-box"><h3>➕ Новый пост</h3>
+<div class="kb-g2"><div><label>Как сделать</label><select id="poMode"><option value="topic">По теме — бот напишет текст и сделает пост</option><option value="text">Свой текст</option></select></div>
+<div><label>Тема (для своего текста — необязательно)</label><input id="poTopic" placeholder="Например: внутренний критик"></div></div>
+<div id="poTextWrap" style="display:none"><label>Текст поста (до 1024 символов с фото, до 4096 без фото)</label><textarea id="poText" rows="7" maxlength="4096" placeholder="Напишите текст поста…"></textarea></div>
+<div class="kb-g2"><div><label>Своя картинка (необязательно)</label><input type="file" id="poImage" accept="image/*"></div>
+<div><label>Формат</label><select id="poFormat"><option value="photo">Фото / текст</option><option value="video">Видео</option></select></div></div>
+<label style="margin-top:10px">Что сделать с постом</label>
+<div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="review" checked style="width:auto;margin:0"> Отправить Марине на одобрение в Telegram</label></div>
+<div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="now" style="width:auto;margin:0"> Опубликовать сразу в канал @koleso_uspeha</label></div>
+<div style="margin:6px 0"><label style="font-weight:400;display:inline-flex;align-items:center;gap:6px"><input type="radio" name="poDelivery" value="schedule" style="width:auto;margin:0"> Запланировать на дату и время</label> <input type="datetime-local" id="poWhen" style="display:none;max-width:260px;margin-top:6px"></div>
+<p class="kb-small">Запланированный пост выходит в канал автоматически в указанное время (Алматы). До этого его можно изменить или отменить — как здесь, так и в Telegram-боте.</p>
+<button type="button" class="btn" id="poCreate">Создать</button></div>
+
+<div class="kb-box" style="margin-top:20px"><div class="kb-row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Черновики и посты</h3><button type="button" class="btn ghost sm" id="poRefresh">↻ Обновить</button></div>
+<p id="poReviewers" class="kb-small" style="margin:8px 0"></p>
+<div id="poFilters" class="kb-tabs" style="margin:8px 0"><button type="button" data-f="open" class="on">Ожидают</button><button type="button" data-f="published">Опубликованные</button><button type="button" data-f="cancelled">Отменённые</button><button type="button" data-f="superseded">Заменённые</button><button type="button" data-f="all">Все</button></div>
+<div id="poMsg" style="margin:8px 0;font-size:14px"></div><div id="poList"></div></div>
+</div>
 <div class="kb-pane" id="p-plan"><div class="kb-box"><h3>Контент-план на 4 недели (@koleso_uspeha)</h3><p class="muted">Темы недели — модули «Колеса успеха»; воронка: канал → закрытая база → диагностика и сессия. Нажмите «Пост →», чтобы получить готовый текст.</p><div style="overflow:auto"><table id="planTable"></table></div></div></div>
 
 <div class="kb-pane" id="p-gen"><div class="kb-g2">
@@ -100,5 +129,5 @@
 <div id="mcHint" class="kb-small" style="min-height:20px;margin:0 0 8px"></div><p class="kb-small" style="margin:0 0 10px">⚠️ Регистр, пробелы, знаки препинания и <b>кириллица игнорируются</b> — ключ учитывает только латинские буквы A–Z и цифры 0–9, их должно быть не меньше 8. Например, «Моя-Дверь 2027» как ключ не подойдёт.</p><button class="btn" id="mcApply">Применить свой мастер-ключ</button><div id="mcMsg" style="margin-top:12px"></div></div>
 </div></div>
 </div></main>
-<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=15"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=15"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin.js?v=17"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=15"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=18"></script><script src="assets/kb/admin-posts.js?v=18"></script>
 </body></html>
