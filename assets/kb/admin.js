@@ -19,9 +19,15 @@
   $("#mf").onsubmit = async (e) => {
     e.preventDefault(); $("#mbtn").textContent = "Проверяем…";
     try {
-      access = await (await fetch(C.accessFile + "?v=" + Date.now())).json();
-      const draft = LS("draft"); if (draft) { try { const d = JSON.parse(draft); if (d.updated >= (access.updated || "")) access = d; } catch (_) {} }
-      const r = await V.open(access, $("#mk").value, "admin");
+      const remoteAccess = await (await fetch(C.accessFile + "?v=" + Date.now(), { cache: "no-store" })).json();
+      access = remoteAccess;
+      let usedDraft = false;
+      const draft = LS("draft"); if (draft) { try { const d = JSON.parse(draft); if (d.updated >= (remoteAccess.updated || "")) { access = d; usedDraft = true; } } catch (_) {} }
+      let r = await V.open(access, $("#mk").value, "admin");
+      if (!r.cek && usedDraft) {
+        const rr = await V.open(remoteAccess, $("#mk").value, "admin");
+        if (rr.cek) { access = remoteAccess; r = rr; localStorage.removeItem("ksj_draft"); localStorage.removeItem("ksj_dirty"); dirty(false); }
+      }
       if (!r.cek) { $("#merr").innerHTML = '<div class="kb-note">' + (recMode ? "Неверный код восстановления. Проверьте написание (регистр и дефисы не важны)." : "Неверный мастер-ключ") + "</div>"; sessionStorage.removeItem("ksj_m"); return; }
       cek = r.cek; data = r.data; data.programs = data.programs || []; data.items = data.items || []; recoveryLogin = !!(r.entry && r.entry.recovery); recUsedId = recoveryLogin ? r.entry.id : ""; sessionStorage.setItem("ksj_m", $("#mk").value); $("#mk").value = "";
       if (access.instant && access.instant.log) { try { const remote = await V.decryptJSON(cek, access.instant.log), l = instLog(), have = new Set(l.map((x) => x.jti)); remote.forEach((x) => { if (!have.has(x.jti)) l.push(x); }); saveInst(l); } catch (_) {} }
