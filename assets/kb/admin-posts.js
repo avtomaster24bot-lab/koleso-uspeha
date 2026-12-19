@@ -93,7 +93,7 @@
       if (autoApprove) parts.push("⚡ Автопубликация включена.");
       parts.push("⏰ Сформировано и ждёт своего часа: " + nS + (next ? " (ближайший — " + fmt(next.publish_at) + " Алматы)" : "") + ".");
       parts.push("⏳ Ждут одобрения: " + nA + ".");
-      parts.push("Пост дня собирается в 09:00 по Алматы; в авторежиме с 09:00 он виден здесь как «ждёт своего часа» и сам выходит в 10:00 (до этого его можно поправить, отменить или выпустить сразу), а в режиме с одобрения — ждёт нажатия «Опубликовать» здесь или в Telegram.");
+      parts.push("Ежедневные автопосты чередуются через день между «🌿 Код счастливой жизни» и «🌀 Внутрикод»: сбор в 09:00 по Алматы, автовыход в 10:00 (до 10:00 пост можно поправить, отменить или выпустить сразу); в режиме с одобрения — ждёт нажатия «Опубликовать» здесь или в Telegram.");
       q.textContent = parts.join(" ");
     }
     if (warn) {
@@ -142,6 +142,13 @@
     } catch { box.innerHTML = '<div class="kb-small" style="margin-top:8px;color:var(--muted)">🎧 Аудио-разбор прикреплён, но сейчас недоступен для прослушивания.</div>'; }
   }
 
+  function brandBadge(d) {
+    const isKoleso = d.brand === "koleso" || (!d.brand && d.manual);
+    return isKoleso
+      ? '<span style="background:#f6e6dc;color:#a8412c;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700">🌿 Код счастливой жизни</span>'
+      : '<span style="background:#e8e6fb;color:#4a3f9e;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700">🌀 Внутрикод</span>';
+  }
+
   function card(d, compact) {
     const [label, bg, fg] = statusBadge(d);
     const open = ["pending", "scheduled", "waiting_reviewer", "created"].includes(d.status);
@@ -158,7 +165,7 @@
       mediaHtml +
       '<div style="flex:1 1 320px;min-width:240px">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' +
-      '<span class="po-status" style="background:' + bg + ';color:' + fg + ';padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700">' + esc(label) + '</span>' +
+      '<span class="po-status" style="background:' + bg + ';color:' + fg + ';padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700">' + esc(label) + '</span>' + brandBadge(d) +
       '<span style="font-size:13px;color:var(--muted)">' + esc(d.day) + (d.topic ? " · " + esc(d.topic) : "") + (d.media === "video" ? " · видео" : d.media === "text" ? " · текст" : d.has_media ? " · фото" : "") + '</span>' +
       (d.has_audio ? '<span style="background:#efe6fb;color:#5b3a8c;padding:3px 10px;border-radius:999px;font-size:13px" title="После публикации под видео ответом выйдет аудио-разбор">🎧 + аудио-разбор</span>' : "") +
       (d.link ? ' <a href="' + esc(d.link) + '" target="_blank" style="font-size:13px">Открыть в канале ↗</a>' : "") +
@@ -347,7 +354,7 @@
     } else t = "⏳ После «Отправить пост»: черновик уйдёт Марине на одобрение" + (autoApprove ? " (выбрано вручную, хотя включена автопубликация)" : "");
     b.textContent = t; b.style.background = bg; b.style.color = fg;
     const ch = $("#poTopicChosen");
-    if (ch) ch.innerHTML = topic ? "Выбрана тема: <b>«" + esc(topic) + "»</b>" : "Тема не выбрана — «✨ Создать пост» возьмёт случайную тему из базы Марины.";
+    if (ch) ch.innerHTML = topic ? "🌿 Код счастливой жизни · тема: <b>«" + esc(topic) + "»</b>" : "🌿 Код счастливой жизни · тема не выбрана — «✨ Создать пост» напишет пост с историей и практикой Марины на случайную тему (со ссылкой на этот сайт).";
     const fb = $("#poFixBox");
     if (fb) fb.style.display = text.trim() ? "" : "none";
     const rg = $("#poRegen");
@@ -415,7 +422,7 @@
     setGenBusy(true, action === "regenerate" ? "⏳ Пишу новый вариант… обычно 3–8 секунд." : "⏳ ИИ пишет пост" + (topic ? " на тему «" + topic + "»" : " на случайную тему") + "… обычно 3–8 секунд.");
     let tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); if (genBusy) gmsg("⏳ ИИ пишет" + (action === "regenerate" ? " новый вариант" : " пост") + "… " + s + " с"); }, 1000);
     try {
-      const r = await api("/admin/generate-text", { action, topic, text: action === "regenerate" ? cur : "" });
+      const r = await api("/admin/generate-text", { action, brand: "koleso", topic, text: action === "regenerate" ? cur : "" });
       if (cur) undoStack.push(cur);
       $("#poText").value = r.text || "";
       if (r.topic && (!topic || r.random)) { $("#poTopic").value = r.topic; }
@@ -436,7 +443,7 @@
     const t0 = Date.now();
     setGenBusy(true, "⏳ ИИ исправляет текст…");
     try {
-      const r = await api("/admin/generate-text", { action: "revise", topic: $("#poTopic").value.trim(), text: cur, instruction: ins });
+      const r = await api("/admin/generate-text", { action: "revise", brand: "koleso", topic: $("#poTopic").value.trim(), text: cur, instruction: ins });
       undoStack.push(cur);
       $("#poText").value = r.text || "";
       $("#poFix").value = "";
@@ -499,7 +506,7 @@
       if (!topic) return gmsg("Выберите или напишите тему для поста дня.", true);
       try {
         $("#poGhBuild").disabled = true;
-        const res = await api("/admin/create", { topic, text: "", format: "video", delivery: "review" });
+        const res = await api("/admin/create", { brand: "koleso", topic, text: "", format: "video", delivery: "review" });
         gmsg(res.instant ? "✅ Черновик создан." : "⏳ GitHub собирает пост дня с видео — через 1–3 минуты он появится в ленте ниже и придёт в Telegram.");
         setTimeout(() => refresh(true), 90000);
       } catch (e) { gmsg("⚠️ " + e.message, true); } finally { $("#poGhBuild").disabled = false; }
@@ -510,6 +517,7 @@
     $("#poCreate").onclick = async () => {
       const delivery = (document.querySelector('input[name="poDelivery"]:checked') || { value: "review" }).value;
       const body = {
+        brand: "koleso",
         topic: $("#poTopic").value.trim(),
         text: $("#poText").value.trim(),
         format: "photo",
