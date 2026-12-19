@@ -576,7 +576,29 @@ function draftView(d) {
     recipients: (d.messages || []).length, has_media: !!(d.file_id || d.has_stored_media),
     has_audio: !!(d.has_audio || d.audio_file_id), audio_sent: !!d.channel_audio_message_id, audio_error: d.audio_error || "",
     buttons: normalizePostButtons(d.buttons),
+    respect_mode: !!d.respect_mode,
+    planned: !!d.planned,
   };
+}
+
+// Очередь (pending/scheduled/...) — по времени выхода по возрастанию (20 дек, 21 дек, ...),
+// остальные (опубликованные, отменённые) — как раньше, новые сверху.
+function pluralPosts(n) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return "пост";
+  if (a >= 2 && a <= 4 && (b < 10 || b >= 20)) return "поста";
+  return "постов";
+}
+const QUEUE_STATUSES = ["pending", "scheduled", "waiting_reviewer", "redo_requested", "created"];
+function draftWhen(d) {
+  if (d.publish_at && !isNaN(Date.parse(d.publish_at))) return Date.parse(d.publish_at);
+  if (d.day) { const t = Date.parse(d.day + "T08:00:00+05:00"); if (!isNaN(t)) return t; }
+  return Date.parse(d.created_at || "") || 0;
+}
+function sortDraftsForList(list, limit = 200) {
+  const q = list.filter((d) => QUEUE_STATUSES.includes(d.status)).sort((a, b) => draftWhen(a) - draftWhen(b) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
+  const rest = list.filter((d) => !QUEUE_STATUSES.includes(d.status));
+  return q.concat(rest).slice(0, limit);
 }
 
 async function fetchTelegramFile(env, file_id) {
@@ -737,7 +759,7 @@ async function redoDraft(env, d) {
 
 async function createDirectDraft(env, spec) {
   const id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const day = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+  const day = spec.day || new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
   const hasImg = !!spec.image_b64;
   const media = hasImg ? "photo" : "text";
   const b = normalizeBrand(spec.brand, "koleso");
@@ -759,6 +781,9 @@ async function createDirectDraft(env, spec) {
     created_at: new Date().toISOString(),
     buttons: Array.isArray(spec.buttons) ? normalizePostButtons(spec.buttons) : suggestPostButtons(bm.id, spec.topic, spec.text),
   };
+  if (spec.source) d.source = spec.source;
+  if (spec.respect_mode) d.respect_mode = true;
+  if (spec.planned) d.planned = true;
   if (/<\/?(b|strong|i|em|u|s)>/i.test(d.text)) d.parse_mode = "HTML";
   if (hasImg) {
     const raw = unb64(spec.image_b64);
@@ -771,8 +796,11 @@ async function createDirectDraft(env, spec) {
     return r.ok ? { ok: true, id, link: r.link, instant: true, draft: draftView(d) } : r;
   }
   if (spec.delivery === "schedule") {
-    await deliverToReviewers(env, d);
-    await refreshDraftMessages(env, d, "⏰ Запланировано: " + fmtAlmaty(d.publish_at) + ". До этого времени можно изменить или отменить.");
+    // silent: очередь на месяц — никому в Telegram не пишем, пост виден в админке и по /drafts.
+    if (!spec.silent) {
+      await deliverToReviewers(env, d);
+      await refreshDraftMessages(env, d, "⏰ Запланировано: " + fmtAlmaty(d.publish_at) + ". До этого времени можно изменить или отменить.");
+    }
     return { ok: true, id, scheduled: d.publish_at, instant: true, draft: draftView(d) };
   }
   await deliverToReviewers(env, d);
@@ -1249,7 +1277,10 @@ async function handleCommand(env, msg) {
   }
 
   if (/^\/drafts/.test(text) || /^📋\s*Черновики/i.test(text)) {
-    const list = (await listDrafts(env)).filter((d) => ["pending", "scheduled", "waiting_reviewer", "redo_requested"].includes(d.status));
+    const allOpen = (await listDrafts(env)).filter((d) => ["pending", "scheduled", "waiting_reviewer", "redo_requested"].includes(d.status));
+    // Ближайшие по времени выхода — первыми; показываем не больше 5, чтобы очередь на месяц не засыпала чат.
+    allOpen.sort((a, b) => draftWhen(a) - draftWhen(b));
+    const list = allOpen.slice(0, 5);
     if (!list.length) {
       const m = await getMode(env);
       await reply("Сейчас нет черновиков, ожидающих решения.", { reply_markup: reviewerKeyboard(m.auto_approve) });
@@ -1263,11 +1294,16 @@ async function handleCommand(env, msg) {
         (bs.length ? "\n  🔘 Кнопки под постом: " + bs.map((b) => b.text).join(" | ") : "");
     });
     const m = await getMode(env);
-    await reply("📝 Черновики:\n\n" + lines.join("\n") + "\n\nПод каждым черновиком ниже — кнопки «✅ Опубликовать», «✏️ Править», «🔘 Кнопки», «🔄 Переделать», «❌ Отменить».", { reply_markup: reviewerKeyboard(m.auto_approve) });
-    for (const d of list.slice(0, 10)) {
+    const more = allOpen.length > list.length ? "\n\nПоказаны ближайшие " + list.length + " из " + allOpen.length + "." : "";
+    await reply("📝 Черновики:\n\n" + lines.join("\n") + more + "\n\nПод каждым черновиком ниже — кнопки «✅ Опубликовать», «✏️ Править», «🔘 Кнопки», «🔄 Переделать», «❌ Отменить».", { reply_markup: reviewerKeyboard(m.auto_approve) });
+    for (const d of list) {
       if ((d.messages || []).some((m) => String(m.chat_id) === String(chat.id))) continue;
       if (d.file_id) await sendDraftTo(env, d, chat.id); else await sendStoredDraft(env, d, chat.id);
       await kvPut(env, "draft:" + d.id, d);
+    }
+    if (allOpen.length > 5) {
+      const planned = allOpen.filter((d) => d.planned || d.respect_mode).length;
+      await reply("📅 Всего в плане" + (planned ? " на месяц" : "") + ": " + allOpen.length + " " + pluralPosts(allOpen.length) + " (ближайшие 5 показаны выше, весь календарь — в админке).", { disable_web_page_preview: true });
     }
     return true;
   }
@@ -1439,7 +1475,7 @@ async function jobApi(req, env, url) {
       draft: draftId ? await kvGet(env, "draft:" + draftId) : null,
       history: await publishedHistory(env),
       recent_drafts: (await listDrafts(env))
-        .filter((d) => Date.now() - Date.parse(d.created_at || (d.day + "T00:00:00Z")) < 15 * 864e5)
+        .filter((d) => Date.now() - Date.parse(d.created_at || (d.day + "T00:00:00Z")) < 15 * 864e5 || (d.day && d.day >= new Date(Date.now() - 864e5).toISOString().slice(0, 10)))
         .map((d) => ({ date: d.day, topic: d.topic || "", text: d.text || "", status: d.status, draft_id: d.id })),
       waiting: (await kvGet(env, "drafts:waiting")) || [],
     });
@@ -1474,6 +1510,8 @@ async function jobApi(req, env, url) {
       delivery: body.delivery || "",
       publish_at: body.publish_at || "",
     };
+    if (body.respect_mode) d.respect_mode = true;
+    if (body.planned) d.planned = true;
     if (Array.isArray(body.buttons)) d.buttons = normalizePostButtons(body.buttons);
     else {
       const prevB = d.replaces ? await kvGet(env, "draft:" + d.replaces) : null;
@@ -1914,7 +1952,7 @@ async function adminApi(req, env, url) {
       ai_configured: !!env.AGNES_API_KEY,
       channel: env.CHANNEL || "@koleso_uspeha",
       reviewers: await reviewerChats(env),
-      drafts: (await listDrafts(env)).map(draftView),
+      drafts: sortDraftsForList(await listDrafts(env), 200).map(draftView),
     }, 200, cors);
   }
 
@@ -2021,7 +2059,13 @@ async function adminApi(req, env, url) {
       publish_at: delivery === "schedule" ? String(body.publish_at || "") : "",
       by: "admin",
       brand: normalizeBrand(body.brand, "koleso"),
+      silent: body.silent === true,
+      respect_mode: body.respect_mode === true,
+      planned: body.planned === true || body.respect_mode === true,
+      day: /^\d{4}-\d{2}-\d{2}$/.test(String(body.day || "")) ? String(body.day) : "",
+      source: typeof body.source === "string" ? body.source.slice(0, 40) : "",
     };
+    if (typeof body.status === "string") spec.status = body.status;
     if (Array.isArray(body.buttons)) spec.buttons = normalizePostButtons(body.buttons);
     if (!spec.topic && !spec.text) return json({ ok: false, error: "Укажите тему или текст поста" }, 400, cors);
     const r = await createRequest(env, spec);
@@ -2033,8 +2077,26 @@ async function adminApi(req, env, url) {
 
 async function runScheduled(env) {
   const now = Date.now();
+  const mode = await getMode(env);
   for (const d of await listDrafts(env)) {
     if (d.status === "scheduled" && d.publish_at && Date.parse(d.publish_at) <= now) {
+      // Посты очереди на месяц (respect_mode) в режиме «с одобрения» не выходят сами:
+      // переводим в «⏳ Ждёт одобрения» и присылаем проверяющим одно сообщение с кнопками.
+      if (d.respect_mode && !mode.auto_approve) {
+        d.status = "pending";
+        d.awaiting_since = new Date().toISOString();
+        await kvPut(env, "draft:" + d.id, d);
+        for (const c of await reviewerChats(env)) {
+          if (d.file_id) await sendDraftTo(env, d, c.chat_id); else await sendStoredDraft(env, d, c.chat_id);
+        }
+        if (!(d.messages || []).length) {
+          const w = (await kvGet(env, "drafts:waiting")) || [];
+          if (!w.includes(d.id)) { w.push(d.id); await kvPut(env, "drafts:waiting", w); }
+          d.status = "waiting_reviewer";
+        }
+        await kvPut(env, "draft:" + d.id, d);
+        continue;
+      }
       await publishDraft(env, d, "schedule");
     }
   }
