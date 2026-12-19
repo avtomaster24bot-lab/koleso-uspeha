@@ -3,7 +3,19 @@
 <meta name="theme-color" content="#fbf6ef"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=21"></head>
+<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=21"><style>
+.hint-card{background:#fffaf3;border:1px solid #ead9c4;border-radius:16px;padding:0 18px;margin:18px 0 0;text-align:left}
+.hint-card>summary{cursor:pointer;font-weight:700;padding:13px 30px 13px 0;list-style:none;position:relative;color:#5c3d28;font-size:15px}
+.hint-card>summary::-webkit-details-marker{display:none}
+.hint-card>summary:after{content:"+";position:absolute;right:2px;top:9px;font-size:22px;color:var(--accent);font-weight:700}
+.hint-card[open]>summary:after{content:"–"}
+.hint-card .hint-body{padding:0 0 14px;color:#4a3f38;font-size:14.5px;line-height:1.55}
+.hint-card .hint-body ul,.hint-card .hint-body ol{margin:4px 0 8px;padding-left:20px}
+.hint-card .hint-body li{margin:4px 0}
+.hint-card .hint-body p{margin:4px 0 8px}
+@media (max-width:600px){.hint-card{padding:0 14px}}
+</style>
+</head>
 <body>
 <header class="top"><div class="wrap"><a class="logo" href="./"><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни</a>
 <nav style="display:flex;gap:4px"><a class="kb-navlink" href="./">← На сайт</a><a class="kb-navlink" href="#" id="logout" style="display:none">Выйти</a></nav></div></header>
@@ -12,11 +24,26 @@
 <p class="muted">Введите персональный ключ доступа, который вы получили от Марины после оплаты.</p>
 <form id="kf"><input id="key" class="kb-key" autocomplete="off" placeholder="KS-XXXX-XXXX-XXXX"><label style="display:flex;gap:8px;align-items:center;justify-content:center;font-weight:500"><input type="checkbox" id="remember" style="width:auto;margin:0" checked> запомнить на этом устройстве</label>
 <button class="btn" style="width:100%;margin-top:12px" id="kbtn">Открыть базу</button></form><div id="kerr"></div>
-<p class="small" style="margin-top:18px">Нет ключа? <a href="./#dostup">Выбрать тариф</a> · <a id="askKey" target="_blank" rel="noopener" href="https://t.me/MarinaNew">Написать Марине</a></p></div></div>
+<p class="small" style="margin-top:18px">Нет ключа? <a href="./#dostup">Выбрать тариф</a> · <a id="askKey" target="_blank" rel="noopener" href="https://t.me/MarinaNew">Написать Марине</a></p><details class="hint-card"><summary>❓ Как получить доступ и как устроена База знаний</summary><div class="hint-body">
+<ul>
+<li><b>Как получить ключ:</b> ключ доступа выдаёт Марина в Telegram <a href="https://t.me/MarinaNew" target="_blank" rel="noopener">@MarinaNew</a> после записи на тренинг или консультацию. Нет ключа? <a href="./#dostup">Посмотрите тарифы</a> или просто напишите Марине.</li>
+<li><b>Как войти:</b> вставьте ключ в поле выше и нажмите «Открыть базу». Галочка «запомнить на этом устройстве» избавит от повторного ввода.</li>
+<li><b>Что внутри:</b> видео и материалы открываются прямо на странице — ничего не нужно скачивать и переходить на другие сайты. Удобно смотреть и с телефона, и с компьютера.</li>
+<li><b>Как лучше:</b> пользуйтесь поиском и кнопками-разделами сверху, а в длинных записях — таймкодами, чтобы сразу перейти к нужной практике.</li>
+<li>Ключ личный — пожалуйста, не передавайте его другим.</li>
+</ul>
+</div></details></div></div>
 <main id="app" style="display:none"><section class="section" style="padding-top:34px"><div class="wrap">
 <div class="kb-row" style="align-items:flex-end"><div style="flex:2"><span class="kicker" id="who"></span><h1 style="font-size:clamp(30px,5vw,48px);margin:0">Закрытая база записей</h1><p class="muted" id="access" style="margin:6px 0 0"></p></div>
 <div style="flex:0 0 280px"><input id="q" class="kb-in" placeholder="🔍 Поиск по базе" style="margin:0"></div></div>
-<div class="kb-chips" id="chips"></div>
+<details class="hint-card" style="margin:18px 0 6px"><summary>💡 Как удобнее пользоваться Базой знаний</summary><div class="hint-body">
+<ul>
+<li>Найдите запись через поиск «🔍 Поиск по базе» или выберите раздел кнопками ниже.</li>
+<li>Нажмите на карточку записи — видео откроется прямо на странице. В длинных записях переходите к нужной части по таймкодам.</li>
+<li>Под видео могут быть аудио-объяснение, тезисы и материалы для скачивания.</li>
+<li>Смотреть удобно и с телефона, и с компьютера. Вопросы по доступу — Марине в Telegram <a href="https://t.me/MarinaNew" target="_blank" rel="noopener">@MarinaNew</a>.</li>
+</ul>
+</div></details><div class="kb-chips" id="chips"></div>
 <div id="viewer"></div>
 <div class="kb-grid" id="list"></div></div></section></main>
 <footer class="foot"><div class="wrap"><p class="small">© <span id="yr"></span> Марина Степанова · Код счастливой жизни. Все записи — авторский материал Марины Степановой. Распространение, запись экрана и передача ключа третьим лицам запрещены.</p></div></footer>

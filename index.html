@@ -15,6 +15,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css?v=21"><link rel="stylesheet" href="assets/audio.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=1">
+<style>
+.hint-card{background:#fffaf3;border:1px solid #ead9c4;border-radius:16px;padding:0 18px;margin:18px 0 0;text-align:left}
+.hint-card>summary{cursor:pointer;font-weight:700;padding:13px 30px 13px 0;list-style:none;position:relative;color:#5c3d28;font-size:15px}
+.hint-card>summary::-webkit-details-marker{display:none}
+.hint-card>summary:after{content:"+";position:absolute;right:2px;top:9px;font-size:22px;color:var(--accent);font-weight:700}
+.hint-card[open]>summary:after{content:"–"}
+.hint-card .hint-body{padding:0 0 14px;color:#4a3f38;font-size:14.5px;line-height:1.55}
+.hint-card .hint-body ul,.hint-card .hint-body ol{margin:4px 0 8px;padding-left:20px}
+.hint-card .hint-body li{margin:4px 0}
+.hint-card .hint-body p{margin:4px 0 8px}
+@media (max-width:600px){.hint-card{padding:0 14px}}
+</style>
 </head><body>
 <header class="top"><div class="wrap">
 <a class="logo" href=""><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни</a>
@@ -124,6 +136,35 @@
 <p class="small muted" style="margin-top:14px">Уже есть ключ? <a href="baza.html">Войти в закрытую базу →</a></p>
 </div></section>
 
+<section class="section alt" id="kak-prohodit"><div class="wrap" style="max-width:860px">
+<span class="kicker">Подсказки</span>
+<h2>❓ Как всё проходит: 3 простых шага</h2>
+<p class="lead">Коротко о том, с чего начать, как попасть в закрытую базу и где читать ежедневные практики.</p>
+<details class="hint-card"><summary>1. С чего лучше начать?</summary><div class="hint-body">
+<ul>
+<li><b>Если хочется сначала попробовать бесплатно</b> — пройдите <a href="https://avtomaster24bot-lab.github.io/vnutrikod/testy/koleso/">бесплатный тест «Колесо баланса»</a> или загляните в <a href="navigator/">ИИ-навигатор «Колесо успеха»</a>: за пару минут увидите, какая сфера жизни просит внимания.</li>
+<li><b>Если хотите разобраться лично</b> — запишитесь на <a href="diagnostika/">диагностику с Мариной</a> (30 минут, 1 на 1): вместе посмотрите, что мешает, и подберёте подходящий формат. Записаться можно <a href="#zapis">в календаре ниже</a> или в Telegram <a href="https://t.me/MarinaNew" target="_blank" rel="noopener">@MarinaNew</a>.</li>
+<li><b>Если уже понимаете свой запрос</b> — выбирайте тренинг или мини-тренинг в <a href="katalog/">каталоге</a> и пишите Марине, чтобы записаться.</li>
+</ul>
+</div></details>
+<details class="hint-card"><summary>2. Как проходит запись и оплата?</summary><div class="hint-body">
+<ul>
+<li>Выберите тренинг или время встречи на сайте и оставьте заявку — или сразу напишите Марине в Telegram <a href="https://t.me/MarinaNew" target="_blank" rel="noopener">@MarinaNew</a>.</li>
+<li>Марина подтвердит запись и пришлёт детали для оплаты в Telegram (онлайн-оплата на сайте пока не подключена).</li>
+<li>Всё проходит онлайн и вживую — в группе или индивидуально.</li>
+</ul>
+</div></details>
+<details class="hint-card"><summary>3. Как получить доступ в закрытую Базу знаний?</summary><div class="hint-body">
+<ul>
+<li>Выберите <a href="#dostup">тариф доступа к базе</a> и оставьте заявку, либо напишите Марине в Telegram <a href="https://t.me/MarinaNew" target="_blank" rel="noopener">@MarinaNew</a>.</li>
+<li>После оплаты Марина пришлёт персональный ключ и ссылку для входа в <a href="baza.html">закрытую базу записей</a>.</li>
+<li>Видео и материалы открываются прямо на странице — удобно с телефона и компьютера.</li>
+</ul>
+</div></details>
+<details class="hint-card"><summary>Где читать ежедневные практики?</summary><div class="hint-body">
+<p>Каждый день в Telegram-канале <a href="https://t.me/koleso_uspeha" target="_blank" rel="noopener">@koleso_uspeha</a> выходят практики и разборы Марины — с историями, видео и аудио. Подпишитесь, чтобы мягко двигаться в своём темпе между тренингами.</p>
+</div></details>
+</div></section>
 <section class="section" id="zapis"><div class="wrap">
 <span class="kicker">Онлайн-запись</span><h2>Диагностика и индивидуальная работа с Мариной</h2>
 <p class="lead">Выберите формат, удобный день и время — Марина подтвердит встречу в Telegram. Время указано <span id="kbTz"></span>.</p>

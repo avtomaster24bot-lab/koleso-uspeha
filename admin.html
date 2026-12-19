@@ -3,7 +3,23 @@
 <meta name="theme-color" content="#fbf6ef"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=21"></head>
+<link rel="stylesheet" href="assets/style.css?v=14"><link rel="stylesheet" href="assets/kb/kb.css?v=21"><style>
+.hint-card{background:#fffaf3;border:1px solid #ead9c4;border-radius:16px;padding:0 18px;margin:0 0 18px;box-shadow:0 1px 0 rgba(124,90,58,.04)}
+.hint-card>summary{cursor:pointer;font-weight:800;padding:13px 30px 13px 0;list-style:none;position:relative;color:#5c3d28;font-size:15px}
+.hint-card>summary::-webkit-details-marker{display:none}
+.hint-card>summary:after{content:"+";position:absolute;right:2px;top:9px;font-size:22px;color:#c4785a;font-weight:700}
+.hint-card[open]>summary:after{content:"–"}
+.hint-card .hint-body{padding:0 0 14px;color:#4a3f38;font-size:14.5px;line-height:1.55}
+.hint-card .hint-body h4{margin:12px 0 4px;font-size:15px;color:#5c3d28}
+.hint-card .hint-body ul,.hint-card .hint-body ol{margin:4px 0 8px;padding-left:20px}
+.hint-card .hint-body li{margin:3px 0}
+.hint-card .hint-body p{margin:4px 0 8px}
+.hint-master{background:linear-gradient(180deg,#fff6ea,#fffaf3);border-color:#e0c4a4;margin:18px 0 4px}
+.hint-master>summary{font-size:16px}
+.kb-pane>.hint-card{margin-top:18px}
+@media (max-width:600px){.hint-card{padding:0 14px}}
+</style>
+</head>
 <body style="background:var(--bg2)">
 <header class="top"><div class="wrap"><a class="logo" href="./"><span class="logo-mark" aria-hidden="true"></span>Код счастливой жизни · админка</a>
 <nav style="display:flex;gap:4px"><a class="kb-navlink" href="./" target="_blank">Сайт ↗</a><a class="kb-navlink" href="baza.html" target="_blank">База ↗</a><a class="kb-navlink" href="#" id="out" style="display:none">Выйти</a></nav></div></header>
@@ -15,7 +31,51 @@
 <div id="recBanner" class="kb-note" style="display:none;margin:18px 0 0;background:#fde9c9;border-color:#e0a24a;font-size:16px">🛟 <b>Вы вошли по резервному коду.</b> Прямо сейчас задайте новый мастер-ключ: вкладка «🚀 Публикация» → «Сменить мастер-ключ» → «Свой ключ». Затем нажмите «Опубликовать на GitHub». <button type="button" class="btn sm" id="recGo" style="margin-left:8px">Задать новый мастер-ключ →</button></div>
 <div id="dirty" class="kb-note" style="display:none">⚠️ Есть неопубликованные изменения. Откройте вкладку <b>«Публикация»</b> и нажмите «Опубликовать на GitHub» (или скачайте access.json). <button type="button" class="btn ghost sm" id="dirtyReset" style="margin-left:8px">↩️ Отменить изменения</button></div>
 
-<div class="kb-pane on" id="p-keys"><div class="kb-g2">
+<details class="hint-card hint-master"><summary>📖 Как всё устроено: короткая памятка</summary><div class="hint-body">
+<h4>Из чего состоит система</h4>
+<ul>
+<li><b>Сайт «Код счастливой жизни»</b> — публичные страницы на GitHub Pages: тренинги, программа, запись на диагностику.</li>
+<li><b>Закрытая База знаний</b> (<a href="baza.html" target="_blank">baza.html</a>) — записи тренингов и аудио для учеников, вход по ключу доступа.</li>
+<li><b>Бот <a href="https://t.me/Kod_uspex_bot" target="_blank" rel="noopener">@Kod_uspex_bot</a></b> — управление постами прямо в Telegram (сервер бота — Cloudflare Worker <span class="kb-mono">koleso-notify</span>). Админка и бот видят одни и те же черновики.</li>
+<li><b>Ежедневная фабрика постов</b> — GitHub Actions + ИИ Agnes: каждый день сама собирает пост дня с видео, картинками, музыкой и озвучкой.</li>
+</ul>
+<h4>Как лучше пользоваться каждый день</h4>
+<ul>
+<li><b>Когда есть время — режим «🛡️ С одобрения».</b> В 05:00 МСК (07:00 Алматы) пост дня собирается и приходит в Telegram и сюда, во вкладку «📝 Посты». Можно поправить текст и кнопки и нажать «✅ Опубликовать» — здесь или в боте. Без вашего нажатия пост не выйдет.</li>
+<li><b>Когда некогда — одна кнопка «⚡ Автопостинг».</b> Нажмите её в <a href="https://t.me/Kod_uspex_bot" target="_blank" rel="noopener">@Kod_uspex_bot</a> или переключите режим здесь. Посты сами собираются в 05:00 МСК (07:00 Алматы) и выходят в канал <a href="https://t.me/koleso_uspeha" target="_blank" rel="noopener">@koleso_uspeha</a> в 06:00 МСК (08:00 Алматы) — по очереди: «Код счастливой жизни» и «Внутрикод» через день.</li>
+<li>Режим можно переключать в любой момент — и в админке, и в боте.</li>
+</ul>
+<h4>Где что находится</h4>
+<ul>
+<li><b>🔑 Ключи доступа</b> — выдать ученику ключ в Базу знаний. <b>🎬 Видео и база знаний</b> — записи и презентация на главной. <b>📝 Посты</b> — ежедневные посты, черновики, кнопки под постами.</li>
+<li><b>🗓 Контент-план, ✍️ Генератор постов, 📱 Stories, 🎞 Обработка видео</b> — вспомогательные инструменты для ручной работы.</li>
+<li><b>🚀 Публикация</b> — сохранить изменения базы и ключей на сайт, резервные коды, смена мастер-ключа.</li>
+</ul>
+</div></details>
+<div class="kb-pane on" id="p-keys">
+<details class="hint-card"><summary>💡 Подсказка: как работают ключи доступа и как лучше</summary><div class="hint-body">
+<h4>Какие бывают ключи</h4>
+<ul>
+<li><b>Мастер-ключ</b> — только для вас: вход в эту админку и управление всем (ключами учеников, видео, постами). Ученикам его не передавайте.</li>
+<li><b>Ключи учеников</b> (персональные и общий ключ) — открывают закрытую Базу знаний <a href="baza.html" target="_blank">baza.html</a>. В админку такой ключ не пускает. Персональный ключ можно ограничить сроком и открыть им только выбранные программы.</li>
+<li><b>Резервные коды <span class="kb-mono">REC-…</span></b> — запасной вход в админку, если мастер-ключ забыт. Создаются во вкладке «🚀 Публикация», показываются один раз — распечатайте и храните отдельно от компьютера.</li>
+</ul>
+<h4>Как лучше выдавать ключ</h4>
+<ul>
+<li><b>⚡ Мгновенный</b> — работает сразу, публиковать сайт не нужно. Удобнее всего для новых учеников.</li>
+<li><b>Обычный короткий ключ</b> заработает только после «🚀 Опубликовать на GitHub» во вкладке «Публикация».</li>
+<li>Подпишите ключ меткой (имя ученика, программа) — потом легко найти его в таблице «Действующие ключи».</li>
+<li>«Сменить общий ключ» отзывает <b>все</b> ключи учеников сразу — используйте, только если общий ключ разошёлся.</li>
+</ul>
+<h4>Как сменить мастер-ключ</h4>
+<ol>
+<li><b>Здесь, в админке:</b> вкладка «🚀 Публикация» → «Сменить мастер-ключ» → случайный или «Свой ключ» → «🚀 Опубликовать на GitHub».</li>
+<li><b>Если старый ключ забыт:</b> войдите по резервному коду (ссылка на экране входа) или запустите в GitHub → Actions процесс «Сменить мастер-ключ админки». Новый ключ берётся из секрета репозитория, поэтому работает даже без старого ключа.</li>
+<li><b>Через бота:</b> отправьте <span class="kb-mono">/setkey</span> в <a href="https://t.me/Kod_uspex_bot" target="_blank" rel="noopener">@Kod_uspex_bot</a> и следуйте подсказкам.</li>
+</ol>
+<p><b>Почему всё под вашим контролем:</b> ключи хранятся в базе только в зашифрованном виде, пароли и токены не записаны в открытый код сайта. Все доступы меняете только вы.</p>
+</div></details>
+<div class="kb-g2">
 <div class="kb-box"><h3>Выдать новый ключ</h3><label>Кому / метка</label><input id="kLabel" placeholder="Например: Анна, Модуль 1 на месяц">
 <div class="kb-row"><div><label>Срок действия</label><select id="kDays"><option value="30">30 дней</option><option value="7">7 дней</option><option value="90">90 дней</option><option value="365">1 год</option><option value="0">бессрочно</option></select></div><div><label>или до даты</label><input type="date" id="kDate"></div></div>
 <label>Тип ключа</label>
@@ -34,6 +94,22 @@
 </div><div class="kb-box" style="margin-top:22px"><h3>Действующие ключи</h3><div style="overflow:auto"><table id="kTable"></table></div><p class="kb-small">Ключи хранятся в базе только в зашифрованном виде. Сам ключ показывается при выдаче и остаётся в журнале этого браузера.</p></div></div>
 
 <div class="kb-pane" id="p-base">
+<details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
+<h4>🎬 Презентация на главной</h4>
+<ul>
+<li><b>Лучше загрузить свой файл .mp4 (до 24 МБ):</b> видео играет прямо на сайте, зритель не уходит на YouTube и в чужие рекомендации, скачивание ограничено.</li>
+<li><b>Ссылка на YouTube / VK Видео / RuTube</b> — быстрый вариант, если ролик тяжёлый или уже выложен.</li>
+<li>«🖼 Картинка» — если видео пока нет. Изменения презентации появляются на сайте сразу после «💾 Сохранить на сайте».</li>
+</ul>
+<h4>Материалы базы знаний</h4>
+<ul>
+<li>Чтобы добавить запись: заполните форму справа (название, раздел, ссылка на видео) → «💾 Сохранить видео в базу» → «🚀 Опубликовать изменения». До публикации ученики увидят старую версию.</li>
+<li>Чтобы изменить запись — нажмите на неё в списке слева, форма заполнится сама.</li>
+<li><b>Защищённый плеер в Базе знаний:</b> видео открывается прямо на странице с водяным знаком «© Марина Степанова», без кнопки скачивания и без перехода на YouTube — даже если ссылка ведёт на YouTube.</li>
+<li>Длинные записи тренингов лучше хранить на YouTube («по ссылке»), Kinescope, VK Видео или Google Drive и вставлять ссылку — репозиторий сайта не рассчитан на большие файлы.</li>
+</ul>
+</div></details>
+
 <div class="kb-box" id="heroCard" style="margin-bottom:20px">
 <div class="kb-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><h3 style="margin:0">🎬 Презентация на главной</h3><a class="btn ghost sm" href="./#video-prezentaciya" target="_blank" style="flex:0">Открыть на сайте ↗</a></div>
 <p class="kb-small" style="margin:6px 0 10px">Блок «Видео-презентация» на главной странице. Выберите, что показывать: видео, картинку или ссылку из соцсетей. Изменения появляются на сайте сразу после сохранения — публиковать на GitHub не нужно.</p>
@@ -87,6 +163,40 @@
 
 
 <div class="kb-pane" id="p-posts">
+<details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
+<h4>⏰ Ежедневное расписание</h4>
+<ul>
+<li>В <b>05:00 МСК (07:00 Алматы)</b> собирается пост дня (видео и аудио-разбор). В <b>06:00 МСК (08:00 Алматы)</b> — автовыход в канал.</li>
+<li>С 05:00 до 06:00 МСК (07:00–08:00 Алматы) пост виден как «⏰ Ждёт своего часа» — за этот час его можно поправить, отменить или выпустить сразу кнопкой «✅ Опубликовать».</li>
+<li>📅 <b>Планирование заранее:</b> пост можно запланировать на дату и время до месяца вперёд (30 дней). Все запланированные посты видны прямо в блоке «📬 Ближайшие к публикации» — с датами, брендами, текстами и кнопками.</li>
+<li>В режиме «🛡️ С одобрения» пост ждёт вашего нажатия «✅ Опубликовать» — здесь или в Telegram.</li>
+</ul>
+<h4>🌿 / 🌀 Два бренда через день</h4>
+<ul>
+<li><b>«🌿 Код счастливой жизни»</b> — живая история → психологический смысл → практика Марины; тёплые слайды в стиле этого сайта, музыка, озвучка, ссылки на этот сайт.</li>
+<li><b>«🌀 Внутрикод»</b> — в своём оформлении и со своими ссылками. Бренды чередуются через день в <a href="https://t.me/koleso_uspeha" target="_blank" rel="noopener">@koleso_uspeha</a>.</li>
+</ul>
+<h4>➕ Ручное создание поста</h4>
+<ol>
+<li>Выберите тему из списка (темы Марины, кнопки-разделы или «🎲 Случайная тема») или напишите свою.</li>
+<li>Нажмите «✨ Создать пост» — текст появится за 2–5 секунд и сразу виден в предпросмотре.</li>
+<li>Не нравится? Поправьте текст руками, напишите в «Что исправить?» и нажмите «✨ Исправить через ИИ» или нажмите «🔄 Сгенерировать заново». «↩️ Вернуть прошлый вариант» отменяет последнюю правку.</li>
+<li>Выберите, что сделать с постом (черновик на одобрение, сразу в канал или по расписанию) и нажмите «📤 Отправить пост».</li>
+</ol>
+<h4>🔘 Кнопки под постами</h4>
+<ul>
+<li>Бот сам подбирает кнопки под тему и бренд. Вы можете их изменить, удалить или добавить свои в конструкторе «🔘 Кнопки под постом».</li>
+<li>Готовые варианты: консультация, тренинг, тест / диагностика, полезные материалы. Свою ссылку можно вставить целиком или как <span class="kb-mono">@username</span>.</li>
+<li><b>«Большая во всю ширину»</b> лучше для главного призыва (например, «Записаться на консультацию»). <b>«2 в ряд»</b> — для пары равнозначных ссылок. Лучше не больше 2–3 кнопок, иначе пост выглядит перегруженным.</li>
+</ul>
+<h4>📱 Шпаргалка по @Kod_uspex_bot</h4>
+<ul>
+<li><span class="kb-mono">/start</span> открывает нижнее меню: <b>«⚡ Автопостинг» / «🛡️ Режим: С одобрения»</b> — переключить режим одним нажатием; <b>«📋 Черновики»</b> — все посты обоих брендов с кнопками управления.</li>
+<li><b>«🌿 Новый: Код жизни»</b> и <b>«🌀 Новый: Внутрикод»</b> — создать черновик нужного бренда прямо в Telegram.</li>
+<li><b>«🔘 Кнопки»</b> под черновиком — посмотреть и изменить кнопки поста.</li>
+</ul>
+</div></details>
+
 <div class="kb-box" style="margin-bottom:20px">
 <div class="kb-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
 <div><h3 style="margin:0 0 6px">⚙️ Режим публикации постов (@koleso_uspeha)</h3><span id="poModeBadge" style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:700;background:#fff3cd;color:#7c5200">Загрузка…</span></div>
@@ -166,9 +276,25 @@
 <div id="poFilters" class="kb-tabs" style="margin:8px 0"><button type="button" data-f="queue" class="on">📬 К публикации</button><button type="button" data-f="pending">⏳ На одобрении</button><button type="button" data-f="scheduled">⏰ Ждут своего часа</button><button type="button" data-f="published">✅ Опубликованные</button><button type="button" data-f="cancelled">❌ Отменённые</button><button type="button" data-f="all">Все</button></div>
 <div id="poMsg" style="margin:8px 0;font-size:14px"></div><div id="poList"></div></div>
 </div>
-<div class="kb-pane" id="p-plan"><div class="kb-box"><h3>Контент-план на 4 недели (@koleso_uspeha)</h3><p class="muted">Темы недели — модули «Колеса успеха»; воронка: канал → закрытая база → диагностика и сессия. Нажмите «Пост →», чтобы получить готовый текст.</p><div style="overflow:auto"><table id="planTable"></table></div></div></div>
+<div class="kb-pane" id="p-plan">
+<details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
+<ul>
+<li>Это план тем на 4 недели для канала: каждая неделя — один модуль «Колеса успеха». Он помогает держать логику: канал → закрытая база → диагностика и сессия.</li>
+<li>Нажмите «Пост →» у нужной темы — готовый текст откроется в «✍️ Генераторе постов», откуда его можно скопировать.</li>
+<li>Ежедневные посты дня собираются сами во вкладке «📝 Посты», план их не меняет — используйте его как подсказку для дополнительных ручных публикаций.</li>
+</ul>
+</div></details>
+<div class="kb-box"><h3>Контент-план на 4 недели (@koleso_uspeha)</h3><p class="muted">Темы недели — модули «Колеса успеха»; воронка: канал → закрытая база → диагностика и сессия. Нажмите «Пост →», чтобы получить готовый текст.</p><div style="overflow:auto"><table id="planTable"></table></div></div></div>
 
-<div class="kb-pane" id="p-gen"><div class="kb-g2">
+<div class="kb-pane" id="p-gen">
+<details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
+<ul>
+<li>Генератор собирает текстовый пост по шаблону: выберите формат и тему, при желании — материал из базы, и нажмите «Сгенерировать». «Другой вариант» даёт новую формулировку.</li>
+<li>Готовый текст можно скопировать, отправить в канал или положить «+ В очередь бота» — в очередь попадают только посты, отмеченные галочкой «одобрен».</li>
+<li><b>Как лучше:</b> для постов с историей, картинками, видео и кнопками удобнее «📝 Посты» → «➕ Новый пост»: там есть предпросмотр Telegram, правка через ИИ и кнопки под постом. Этот генератор хорош для быстрых текстовых заготовок.</li>
+</ul>
+</div></details>
+<div class="kb-g2">
 <div class="kb-box"><h3>Генератор постов</h3>
 <label>Формат</label><select id="gFormat"></select><label>Тема</label><select id="gTopic"></select><label>Материал из базы (необязательно)</label><select id="gItem"></select>
 <label>Когда (для анонса)</label><input id="gWhen" value="в четверг в 19:00 по МСК"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gCta" checked style="width:auto;margin:0"> добавлять ссылку на сайт</label>
@@ -177,20 +303,46 @@
 <div class="kb-row"><button class="btn ghost" id="gCopy">📋 Копировать</button><button class="btn ghost" id="gSend">📤 Отправить в канал</button><button class="btn" id="gQueue">+ В очередь бота</button></div><div id="gMsg"></div></div></div>
 <div class="kb-box" style="margin-top:22px"><h3>Очередь автопостинга (content/queue.json)</h3><p class="muted">Скрипт <span class="kb-mono">bot/poster.py</span> (GitHub Actions) публикует только посты, отмеченные галочкой «одобрен», когда наступает их время. Без секрета TELEGRAM_BOT_TOKEN в репозитории ничего не публикуется.</p><div id="qList"></div><div class="kb-row"><button class="btn ghost" id="qDl">Скачать queue.json</button><button class="btn" id="qPub">Опубликовать очередь на GitHub</button></div></div></div>
 
-<div class="kb-pane" id="p-stories"><div class="kb-g2" style="grid-template-columns:1fr 380px">
+<div class="kb-pane" id="p-stories">
+<details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
+<ul>
+<li>Здесь делается вертикальная картинка 1080×1920 для Stories в Telegram, Instagram и VK. Выберите шаблон и палитру, впишите текст — справа сразу виден результат.</li>
+<li>«Случайная цитата» подставит готовую мысль, «⬇️ Скачать PNG» сохранит картинку, «📤 В канал (фото)» отправит её в канал.</li>
+<li><b>Как лучше:</b> короткий заголовок и 1–2 строки текста читаются лучше всего; держите важный текст в центре — края в Stories могут перекрываться кнопками приложения.</li>
+</ul>
+</div></details>
+<div class="kb-g2" style="grid-template-columns:1fr 380px">
 <div class="kb-box"><h3>Stories 1080×1920 — Telegram, Instagram, VK</h3><label>Шаблон</label><select id="sTpl"></select><label>Палитра</label><select id="sTheme"><option value="terracotta">Терракота</option><option value="cream">Тёплый крем</option><option value="mint">Мята</option></select>
 <label>Надзаголовок</label><input id="sKicker"><label>Заголовок</label><input id="sTitle"><label>Текст</label><textarea id="sText"></textarea><label>Подпись внизу</label><input id="sFooter">
 <div class="kb-row"><button class="btn" id="sDl">⬇️ Скачать PNG</button><button class="btn ghost" id="sQuote">Случайная цитата</button><button class="btn ghost" id="sSend">📤 В канал (фото)</button></div></div>
 <div><canvas class="kb-story" id="sCanvas"></canvas></div></div></div>
 
-<div class="kb-pane" id="p-video"><div class="kb-g2">
+<div class="kb-pane" id="p-video">
+<details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
+<ul>
+<li>Раздел помогает оформить запись тренинга (Телебосс, Zoom): обрезать начало и конец, добавить заставку, финальную карточку с музыкой и водяной знак «© Марина Степанова».</li>
+<li>Укажите имя файла и сколько обрезать, скопируйте готовую команду и выполните её на своём компьютере (нужен ffmpeg). Пакетная обработка нескольких записей описана в инструкции по ссылке ниже.</li>
+<li>Готовый файл загрузите на видеохостинг (YouTube «по ссылке», Kinescope, VK Видео, Google Drive) и вставьте ссылку во вкладке «🎬 Видео и база знаний».</li>
+<li>Заставку и финал можно скачать выше и использовать в любом видеоредакторе.</li>
+</ul>
+</div></details>
+<div class="kb-g2">
 <div class="kb-box"><h3>Заставка-визитка (начало записи)</h3><video src="assets/kb/brand/intro.mp4" controls preload="metadata" style="width:100%;border-radius:14px"></video><p><a href="assets/kb/brand/intro.mp4" download>Скачать intro.mp4</a> · <a href="assets/kb/brand/intro.png" download>intro.png</a></p></div>
 <div class="kb-box"><h3>Финальная карточка + музыкальная точка</h3><video src="assets/kb/brand/outro.mp4" controls preload="metadata" style="width:100%;border-radius:14px"></video><p><a href="assets/kb/brand/outro.mp4" download>Скачать outro.mp4</a> · <a href="assets/kb/brand/outro.png" download>outro.png</a> · <a href="assets/kb/brand/watermark.png" download>watermark.png</a></p></div></div>
 <div class="kb-box" style="margin-top:22px"><h3>Конструктор команды обработки записи</h3><p class="muted">Файл записи (Телебосс, Zoom и т.п.) → обрезка начала/конца → заставка + запись + финал с музыкой → водяной знак «© Марина Степанова».</p>
 <div class="kb-row"><div><label>Файл записи</label><input id="vIn" value="raw/trening.mp4"></div><div><label>Обрезать в начале (сек или мм:сс)</label><input id="vS" value="00:45"></div><div><label>Обрезать в конце (сек)</label><input id="vE" value="30"></div></div>
 <div class="kb-keybox kb-mono" id="vCmd" style="font-size:14px;text-align:left;white-space:pre-wrap"></div><p class="small">Пакетно: <span class="kb-mono">./scripts/process_video.sh --batch raw/ ready/ --start 45 --end 30</span>. Подробно — <a href="https://github.com/avtomaster24bot-lab/koleso-uspeha/blob/main/scripts/README-video.md" target="_blank" rel="noopener">инструкция</a>. Готовый файл загрузите на YouTube / Kinescope / Drive и сохраните ссылку во вкладке «Видео и база знаний».</p></div></div>
 
-<div class="kb-pane" id="p-pub"><div class="kb-g2">
+<div class="kb-pane" id="p-pub">
+<details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
+<ul>
+<li><b>Опубликовать изменения базы:</b> новые ключи учеников, изменённые записи и разделы хранятся в этом браузере, пока не нажата «🚀 Опубликовать на GitHub». После публикации сайт обновится за 1–2 минуты. Если сверху горит «⚠️ Есть неопубликованные изменения» — значит, публикация ещё нужна.</li>
+<li><b>Настройки</b> (токены GitHub и Telegram) хранятся только в этом браузере и не попадают в код сайта. Без них можно работать через «⬇️ Скачать access.json» и загрузить файл в репозиторий вручную.</li>
+<li><b>🛟 Резервные коды</b> — запасной вход, если мастер-ключ потерян. Сгенерируйте, сразу сохраните или распечатайте и опубликуйте изменения. Новая генерация отменяет прежние коды.</li>
+<li><b>Сменить мастер-ключ</b> — случайный или свой (латинские буквы и цифры, не меньше 8). После смены обязательно опубликуйте. Другие способы — через GitHub Actions «Сменить мастер-ключ админки» и <span class="kb-mono">/setkey</span> в боте (подробнее — подсказка во вкладке «🔑 Ключи доступа»).</li>
+</ul>
+</div></details>
+<div class="kb-g2">
 <div class="kb-box"><h3>Опубликовать изменения базы</h3><p>Ключи и каталог записываются в <span class="kb-mono">data/access.json</span> — только в зашифрованном виде.</p>
 <div class="kb-row"><button class="btn" id="pPub">🚀 Опубликовать на GitHub</button><button class="btn ghost" id="pDl">⬇️ Скачать access.json</button></div><div id="pMsg" style="margin-top:12px"></div>
 <p class="kb-small">Без токена: скачайте файл и загрузите его в репозиторий koleso-uspeha в папку <span class="kb-mono">data/</span> (Add file → Upload files). Сайт обновится за 1–2 минуты.</p></div>
@@ -211,5 +363,5 @@
 <div id="mcHint" class="kb-small" style="min-height:20px;margin:0 0 8px"></div><p class="kb-small" style="margin:0 0 10px">⚠️ Регистр, пробелы, знаки препинания и <b>кириллица игнорируются</b> — ключ учитывает только латинские буквы A–Z и цифры 0–9, их должно быть не меньше 8. Например, «Моя-Дверь 2027» как ключ не подойдёт.</p><button class="btn" id="mcApply">Применить свой мастер-ключ</button><div id="mcMsg" style="margin-top:12px"></div></div>
 </div></div>
 </div></main>
-<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=27"></script><script src="assets/kb/admin-hero.js?v=21"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=28"></script><script src="assets/kb/admin-hero.js?v=21"></script>
 </body></html>
