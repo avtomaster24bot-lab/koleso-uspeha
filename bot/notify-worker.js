@@ -1639,6 +1639,15 @@ async function heroPublic(req, env, url) {
     const v = (await kvGet(env, HERO_KV)) || { type: "default" };
     return json({ ok: true, media: v }, 200, { ...cors, "Cache-Control": "no-cache" });
   }
+  if (url.pathname === "/public/community") {
+    const saved = await kvGet(env, COMMUNITY_KV);
+    return json({ ok: true, community: mergeCommunity(saved) }, 200, { ...cors, "Cache-Control": "no-cache" });
+  }
+  if (url.pathname === "/public/meditations") {
+    const list = (await kvGet(env, MEDS_KV)) || [];
+    const items = Array.isArray(list) ? list.filter((x) => x && !x.hidden) : [];
+    return json({ ok: true, items }, 200, { ...cors, "Cache-Control": "no-cache" });
+  }
   const m = url.pathname.match(/^\/public\/media\/([a-z0-9]{6,40})$/);
   if (!m) return new Response("not found", { status: 404, headers: cors });
   const meta = await kvGet(env, "hero:meta:" + m[1]);
@@ -1699,6 +1708,176 @@ async function heroAdmin(req, env, url, cors) {
     await env.KV.put("hero:media:" + id, buf);
     await kvPut(env, "hero:meta:" + id, { ct, size: buf.byteLength, at: new Date().toISOString() });
     return json({ ok: true, id, url: "/public/media/" + id, ct, size: buf.byteLength }, 200, cors);
+  }
+  return null;
+}
+
+
+/* ---------- Закрытый клуб, закрытая группа и медитации (KV) ---------- */
+const COMMUNITY_KV = "site:community";
+const MEDS_KV = "site:meditations";
+const MED_MAX = 20 * 1024 * 1024;
+
+const DEFAULT_COMMUNITY = {
+  club: {
+    title: "Закрытый клуб «Код счастливой жизни»",
+    subtitle: "Пространство регулярной внутренней работы вместе с Мариной Степановой: потоковые медитации каждый понедельник и групповые «Разборы», которые проходят только в клубе.",
+    description: "Закрытый клуб — это живой ритм поддержки и ясности. Каждую неделю вы возвращаетесь в контакт с собой, разбираете реальные запросы с Мариной и замечаете, как внутренние сдвиги отражаются в деньгах, решениях и отношениях.",
+    bullets: [
+      "Потоковые медитации каждый понедельник — мягкая настройка состояния и ума на неделю",
+      "Групповые «Разборы» — живая диагностика запросов, доступная только участникам клуба",
+      "Тёплая закрытая среда без осуждения, где можно задать свой вопрос и быть услышанным",
+      "Регулярная опора вместо разовых рывков — перемены закрепляются спокойно и естественно"
+    ],
+    url: "",
+    btnText: "Вступить в закрытый клуб",
+    note: "Если нужна помощь со вступлением или есть вопросы по формату — напишите Марине в Telegram."
+  },
+  group: {
+    title: "Закрытая группа «Код счастливой жизни»",
+    subtitle: "Живое камерное пространство поддержки, практик и общения рядом с Мариной Степановой.",
+    description: "Это закрытая Telegram-группа для тех, кому важно не оставаться наедине со своими мыслями и вопросами. Здесь бережно делятся состояниями, получают короткие практики и тёплую обратную связь от Марины и единомышленников. Всё, что происходит внутри, остаётся в кругу группы.",
+    bullets: [
+      "Живое общение и поддержка в безопасном кругу без оценки и «советов свысока»",
+      "Короткие практики, вопросы на осознание и наблюдения от Марины",
+      "Возможность задать свой вопрос и получить бережный взгляд со стороны",
+      "Анонсы ближайших встреч, разборов и новых материалов раньше всех"
+    ],
+    url: "https://t.me/+NuSzbJ2MtC8yYjky",
+    btnText: "Вступить в группу",
+    marinaPrompt: "Здравствуйте, Марина! Я вступаю в закрытую группу «Код счастливой жизни» — буду рад(а) познакомиться и узнать, с чего лучше начать."
+  }
+};
+
+function cleanUrl(u) {
+  const s = String(u || "").trim().slice(0, 500);
+  if (!s) return "";
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(s)) return s;
+  return null;
+}
+
+function cleanBullets(arr, fallback) {
+  if (!Array.isArray(arr)) return fallback.slice();
+  return arr.map((x) => String(x || "").trim().slice(0, 260)).filter(Boolean).slice(0, 12);
+}
+
+function mergeCommunity(saved) {
+  const s = (saved && typeof saved === "object") ? saved : {};
+  const c = (s.club && typeof s.club === "object") ? s.club : {};
+  const g = (s.group && typeof s.group === "object") ? s.group : {};
+  return {
+    club: {
+      title: typeof c.title === "string" && c.title.trim() ? c.title.trim() : DEFAULT_COMMUNITY.club.title,
+      subtitle: typeof c.subtitle === "string" ? c.subtitle : DEFAULT_COMMUNITY.club.subtitle,
+      description: typeof c.description === "string" ? c.description : DEFAULT_COMMUNITY.club.description,
+      bullets: Array.isArray(c.bullets) ? c.bullets : DEFAULT_COMMUNITY.club.bullets.slice(),
+      url: typeof c.url === "string" ? c.url : DEFAULT_COMMUNITY.club.url,
+      btnText: typeof c.btnText === "string" && c.btnText.trim() ? c.btnText.trim() : DEFAULT_COMMUNITY.club.btnText,
+      note: typeof c.note === "string" ? c.note : DEFAULT_COMMUNITY.club.note,
+    },
+    group: {
+      title: typeof g.title === "string" && g.title.trim() ? g.title.trim() : DEFAULT_COMMUNITY.group.title,
+      subtitle: typeof g.subtitle === "string" ? g.subtitle : DEFAULT_COMMUNITY.group.subtitle,
+      description: typeof g.description === "string" ? g.description : DEFAULT_COMMUNITY.group.description,
+      bullets: Array.isArray(g.bullets) ? g.bullets : DEFAULT_COMMUNITY.group.bullets.slice(),
+      url: typeof g.url === "string" ? g.url : DEFAULT_COMMUNITY.group.url,
+      btnText: typeof g.btnText === "string" && g.btnText.trim() ? g.btnText.trim() : DEFAULT_COMMUNITY.group.btnText,
+      marinaPrompt: typeof g.marinaPrompt === "string" ? g.marinaPrompt : DEFAULT_COMMUNITY.group.marinaPrompt,
+    },
+    updated_at: s.updated_at || null,
+  };
+}
+
+async function communityAdmin(req, env, url, cors) {
+  if (req.method === "GET") {
+    const saved = await kvGet(env, COMMUNITY_KV);
+    return json({ ok: true, community: mergeCommunity(saved) }, 200, cors);
+  }
+  if (req.method === "POST") {
+    let body = {}; try { body = await req.json(); } catch {}
+    if (body.reset) {
+      await env.KV.delete(COMMUNITY_KV);
+      return json({ ok: true, community: mergeCommunity(null) }, 200, cors);
+    }
+    const c = (body.club && typeof body.club === "object") ? body.club : {};
+    const g = (body.group && typeof body.group === "object") ? body.group : {};
+    const clubUrl = cleanUrl(c.url);
+    if (clubUrl === null) return json({ ok: false, error: "Ссылка на закрытый клуб должна начинаться с https://" }, 400, cors);
+    const groupUrl = cleanUrl(g.url);
+    if (groupUrl === null) return json({ ok: false, error: "Ссылка на закрытую группу должна начинаться с https://" }, 400, cors);
+    const out = {
+      club: {
+        title: String(c.title || DEFAULT_COMMUNITY.club.title).trim().slice(0, 140),
+        subtitle: String(c.subtitle == null ? DEFAULT_COMMUNITY.club.subtitle : c.subtitle).trim().slice(0, 400),
+        description: String(c.description == null ? DEFAULT_COMMUNITY.club.description : c.description).trim().slice(0, 2000),
+        bullets: cleanBullets(c.bullets, DEFAULT_COMMUNITY.club.bullets),
+        url: clubUrl,
+        btnText: String(c.btnText || DEFAULT_COMMUNITY.club.btnText).trim().slice(0, 80),
+        note: String(c.note == null ? DEFAULT_COMMUNITY.club.note : c.note).trim().slice(0, 400),
+      },
+      group: {
+        title: String(g.title || DEFAULT_COMMUNITY.group.title).trim().slice(0, 140),
+        subtitle: String(g.subtitle == null ? DEFAULT_COMMUNITY.group.subtitle : g.subtitle).trim().slice(0, 400),
+        description: String(g.description == null ? DEFAULT_COMMUNITY.group.description : g.description).trim().slice(0, 2000),
+        bullets: cleanBullets(g.bullets, DEFAULT_COMMUNITY.group.bullets),
+        url: groupUrl,
+        btnText: String(g.btnText || DEFAULT_COMMUNITY.group.btnText).trim().slice(0, 80),
+        marinaPrompt: String(g.marinaPrompt == null ? DEFAULT_COMMUNITY.group.marinaPrompt : g.marinaPrompt).trim().slice(0, 500),
+      },
+      updated_at: new Date().toISOString(),
+    };
+    await kvPut(env, COMMUNITY_KV, out);
+    return json({ ok: true, community: out }, 200, cors);
+  }
+  return null;
+}
+
+function cleanMeds(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 100).map((m, i) => {
+    const src = String((m && m.src) || "").trim().slice(0, 1000);
+    const okSrc = !src || /^\/public\/media\/[a-z0-9]{6,40}$/.test(src) || /^https?:\/\/[^\s"'<>]+$/i.test(src) || /^assets\/[\w\-./]+$/i.test(src);
+    return {
+      id: String((m && m.id) || ("med-" + Date.now().toString(36) + "-" + i)).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || ("med-" + i),
+      title: String((m && m.title) || "Без названия").trim().slice(0, 140),
+      format: (m && m.format) === "video" ? "video" : "audio",
+      duration: String((m && m.duration) || "").trim().slice(0, 32),
+      tag: String((m && m.tag) || "").trim().slice(0, 48),
+      desc: String((m && m.desc) || "").trim().slice(0, 600),
+      src: okSrc ? src : "",
+      access: (m && m.access) === "baza" ? "baza" : "free",
+      hidden: !!(m && m.hidden),
+    };
+  });
+}
+
+async function medsAdmin(req, env, url, cors) {
+  const path = url.pathname;
+  if (path === "/admin/meditations" && req.method === "GET") {
+    const items = (await kvGet(env, MEDS_KV)) || [];
+    return json({ ok: true, items: Array.isArray(items) ? items : [] }, 200, cors);
+  }
+  if (path === "/admin/meditations" && req.method === "POST") {
+    let body = {}; try { body = await req.json(); } catch {}
+    if (!Array.isArray(body.items)) return json({ ok: false, error: "Нет списка медитаций" }, 400, cors);
+    const items = cleanMeds(body.items);
+    await kvPut(env, MEDS_KV, items);
+    return json({ ok: true, items }, 200, cors);
+  }
+  if (path === "/admin/meditations/upload" && req.method === "POST") {
+    const ct = String(req.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    const okType = /^audio\/(mpeg|mp3|mp4|x-m4a|m4a|ogg|wav|x-wav|aac|webm)$/.test(ct) || ct === "application/octet-stream";
+    if (!okType) return json({ ok: false, error: "Поддерживаются аудиофайлы MP3, M4A, OGG, WAV, AAC" }, 415, cors);
+    const len = parseInt(req.headers.get("Content-Length") || "0", 10);
+    if (len > MED_MAX) return json({ ok: false, error: "Файл больше 20 МБ. Сожмите аудио или вставьте прямую ссылку." }, 413, cors);
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength) return json({ ok: false, error: "Пустой файл" }, 400, cors);
+    if (buf.byteLength > MED_MAX) return json({ ok: false, error: "Файл больше 20 МБ. Сожмите аудио или вставьте прямую ссылку." }, 413, cors);
+    const id = Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(4))).map((x) => x.toString(16).padStart(2, "0")).join("");
+    const safeCt = ct === "application/octet-stream" ? "audio/mpeg" : ct;
+    await env.KV.put("hero:media:" + id, buf);
+    await kvPut(env, "hero:meta:" + id, { ct: safeCt, size: buf.byteLength, kind: "meditation", at: new Date().toISOString() });
+    return json({ ok: true, id, url: "/public/media/" + id, ct: safeCt, size: buf.byteLength }, 200, cors);
   }
   return null;
 }
@@ -1913,6 +2092,8 @@ async function adminApi(req, env, url) {
 
   const path = url.pathname;
   if (path.startsWith("/admin/hero-")) { const hr = await heroAdmin(req, env, url, cors); if (hr) return hr; }
+  if (path === "/admin/community") { const cr = await communityAdmin(req, env, url, cors); if (cr) return cr; }
+  if (path === "/admin/meditations" || path.startsWith("/admin/meditations/")) { const mr = await medsAdmin(req, env, url, cors); if (mr) return mr; }
   let body = {};
   if (req.method === "POST" || req.method === "PATCH") { try { body = await req.json(); } catch {} }
 

@@ -28,6 +28,7 @@
     $("#chips").innerHTML = '<button data-p="all" class="on">Все (' + all.length + ")</button>" + progs.map((p) => { const o = data.items.filter((e) => e.program === p.id).length, t = all.filter((e) => e.program === p.id).length; return '<button data-p="' + p.id + '">' + p.icon + " " + esc(p.title) + " (" + (scoped ? o + "/" + t : t) + ")</button>"; }).join("");
     $("#chips").querySelectorAll("button").forEach((b) => b.onclick = () => { prog = b.dataset.p; $("#chips").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); list(); });
     list();
+    if (window.KBMeditations && $("#bazaMeds")) window.KBMeditations.mount($("#bazaMeds"), "baza");
     const h = location.hash.slice(1); if (h && data.items.find((e) => e.id === h)) open(h);
   }
   const match = (e) => (prog === "all" || e.program === prog) && (!q || (e.title + " " + (e.summary || "") + " " + (e.points || []).join(" ")).toLowerCase().includes(q));

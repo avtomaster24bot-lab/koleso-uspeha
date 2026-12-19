@@ -27,7 +27,7 @@
 <form id="mf"><div style="position:relative"><input id="mk" type="password" autocomplete="off" placeholder="Мастер-ключ" style="text-align:center;padding-right:44px"><button type="button" id="mkToggle" title="Показать ключ" style="position:absolute;right:8px;top:8px;background:none;border:0;cursor:pointer;font-size:18px;padding:6px">👁️</button></div><button class="btn" style="width:100%" id="mbtn">Войти</button></form><div id="merr"></div><p class="kb-small" style="margin:14px 0 0"><a href="#" id="recLink">Забыли мастер-ключ? Войти по коду восстановления</a></p></div></div>
 <main id="adm" style="display:none"><div class="wrap" style="padding-bottom:60px">
 <div class="kb-tabs" id="tabs">
-<button data-p="keys" class="on">🔑 Ключи доступа</button><button data-p="base">🎬 Видео и база знаний</button><button data-p="posts">📝 Посты</button><button data-p="plan">🗓 Контент-план</button><button data-p="gen">✍️ Генератор постов</button><button data-p="stories">📱 Stories 9:16</button><button data-p="video">🎞 Обработка видео</button><button data-p="pub">🚀 Публикация</button></div>
+<button data-p="keys" class="on">🔑 Ключи доступа</button><button data-p="base">🎬 Видео и база знаний</button><button data-p="community">✨ Клуб и группа</button><button data-p="meds">🧘 Медитации</button><button data-p="posts">📝 Посты</button><button data-p="plan">🗓 Контент-план</button><button data-p="gen">✍️ Генератор постов</button><button data-p="stories">📱 Stories 9:16</button><button data-p="video">🎞 Обработка видео</button><button data-p="pub">🚀 Публикация</button></div>
 <div id="recBanner" class="kb-note" style="display:none;margin:18px 0 0;background:#fde9c9;border-color:#e0a24a;font-size:16px">🛟 <b>Вы вошли по резервному коду.</b> Прямо сейчас задайте новый мастер-ключ: вкладка «🚀 Публикация» → «Сменить мастер-ключ» → «Свой ключ». Затем нажмите «Опубликовать на GitHub». <button type="button" class="btn sm" id="recGo" style="margin-left:8px">Задать новый мастер-ключ →</button></div>
 <div id="dirty" class="kb-note" style="display:none">⚠️ Есть неопубликованные изменения. Откройте вкладку <b>«Публикация»</b> и нажмите «Опубликовать на GitHub» (или скачайте access.json). <button type="button" class="btn ghost sm" id="dirtyReset" style="margin-left:8px">↩️ Отменить изменения</button></div>
 
@@ -161,6 +161,10 @@
 <div class="kb-row"><button type="button" class="btn ghost sm" id="vfUp">⬆️ Загрузить в репозиторий (videos/, до 95 МБ)</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://studio.youtube.com/">YouTube Studio ↗</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://drive.google.com/drive/my-drive">Google Drive ↗</a></div><div id="vfMsg"></div></details>
 </div></div></div>
 
+
+<div class="kb-pane" id="p-community"></div>
+
+<div class="kb-pane" id="p-meds"></div>
 
 <div class="kb-pane" id="p-posts">
 <details class="hint-card"><summary>💡 Подсказка: как работает этот раздел и как лучше</summary><div class="hint-body">
@@ -363,5 +367,5 @@
 <div id="mcHint" class="kb-small" style="min-height:20px;margin:0 0 8px"></div><p class="kb-small" style="margin:0 0 10px">⚠️ Регистр, пробелы, знаки препинания и <b>кириллица игнорируются</b> — ключ учитывает только латинские буквы A–Z и цифры 0–9, их должно быть не меньше 8. Например, «Моя-Дверь 2027» как ключ не подойдёт.</p><button class="btn" id="mcApply">Применить свой мастер-ключ</button><div id="mcMsg" style="margin-top:12px"></div></div>
 </div></div>
 </div></main>
-<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=28"></script><script src="assets/kb/admin-hero.js?v=21"></script>
+<script src="assets/config.js?v=14"></script><script src="assets/kb/config.js?v=18"></script><script src="assets/kb/common.js?v=15"></script><script src="assets/kb/vault.js?v=16"></script><script src="assets/kb/player.js?v=21"></script><script src="assets/kb/content.js?v=15"></script><script src="assets/kb/stories.js?v=15"></script><script src="assets/kb/admin-sync.js?v=18"></script><script src="assets/kb/admin.js?v=22"></script><script src="assets/presentation.js?v=21"></script><script src="assets/kb/admin-posts.js?v=28"></script><script src="assets/kb/admin-hero.js?v=22"></script><script src="assets/kb/admin-community.js?v=22"></script><script src="assets/kb/admin-meditations.js?v=22"></script>
 </body></html>

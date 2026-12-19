@@ -61,4 +61,5 @@
 </div></div>
 <script src="../assets/config.js?v=14"></script><script src="../assets/app.js?v=14"></script>
 <script src="../assets/ai-widget.js?v=14"></script><script src="../assets/audio.js?v=14"></script>
+<script>fetch("https://koleso-notify.avtomaster24bot.workers.dev/public/community",{cache:"no-store"}).then(r=>r.json()).then(j=>{var u=j&&j.community&&j.community.club&&j.community.club.url;if(!u)return;document.querySelectorAll('[data-cta="club"]').forEach(a=>{a.href=u;a.removeAttribute("data-cta");if(j.community.club.btnText)a.textContent=j.community.club.btnText;});}).catch(()=>{});</script>
 </body></html>
