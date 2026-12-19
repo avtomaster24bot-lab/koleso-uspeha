@@ -38,6 +38,161 @@
     return j;
   }
 
+  /* ---- 🔘 Кнопки под постом (inline URL-кнопки в @koleso_uspeha) ---- */
+  const KB_SITE = "https://avtomaster24bot-lab.github.io/koleso-uspeha/";
+  const KB_VK = "https://avtomaster24bot-lab.github.io/vnutrikod/";
+  function kbPresets(brand) {
+    const k = brand !== "vnutrikod";
+    const site = k ? KB_SITE : KB_VK;
+    return [
+      { text: "💬 Записаться на консультацию", url: "https://t.me/MarinaNew" },
+      { text: "🎓 Записаться на тренинг", url: site + "katalog/?format=trening" },
+      { text: "🧭 Пройти тест / диагностику", url: site + "diagnostika/" },
+      k ? { text: "📥 Полезные материалы / База знаний", url: KB_SITE + "baza.html" } : { text: "📥 Полезные материалы", url: KB_VK + "podarki/" },
+    ];
+  }
+  function kbUrl(u) {
+    let s = String(u || "").trim();
+    if (!s) return "";
+    if (/^@[A-Za-z0-9_]{4,32}$/.test(s)) return "https://t.me/" + s.slice(1);
+    if (/^(t\.me|telegram\.me)\//i.test(s)) s = "https://" + s;
+    if (!/^https?:\/\//i.test(s)) { if (/^[\w.-]+\.[a-z]{2,}([/:?#]|$)/i.test(s)) s = "https://" + s; else return ""; }
+    try { const x = new URL(s); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes(".")) return ""; return x.toString(); } catch { return ""; }
+  }
+  function kbNorm(raw) {
+    const out = [];
+    const push = (b, pair) => {
+      if (Array.isArray(b)) { b.forEach((x) => push(x, b.length > 1)); return; }
+      if (!b || typeof b !== "object") return;
+      const fw = b.full_width;
+      out.push({ text: String(b.text || "").slice(0, 64), url: String(b.url || ""), full_width: fw === undefined || fw === null ? !pair : !(fw === false || fw === "false") });
+    };
+    if (Array.isArray(raw)) raw.forEach((b) => push(b, false));
+    return out.slice(0, 8);
+  }
+  function kbRows(list) {
+    const rows = []; let pending = null;
+    for (const b of list) {
+      if (!String(b.text || "").trim()) continue;
+      const cell = { text: b.text, url: b.url };
+      if (b.full_width !== false) { if (pending) { rows.push([pending]); pending = null; } rows.push([cell]); }
+      else if (pending) { rows.push([pending, cell]); pending = null; }
+      else pending = cell;
+    }
+    if (pending) rows.push([pending]);
+    return rows;
+  }
+  function kbPreviewHtml(list) {
+    const rows = kbRows(list || []);
+    if (!rows.length) return "";
+    return '<div class="po-kb-prev" style="max-width:420px;margin-top:4px;display:flex;flex-direction:column;gap:4px">' + rows.map((r) =>
+      '<div style="display:flex;gap:4px">' + r.map((c) =>
+        '<div title="' + esc(c.url) + '" style="flex:1;background:rgba(60,90,60,.45);color:#fff;text-align:center;padding:9px 8px;border-radius:8px;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.text) + ' <span style="opacity:.8;font-size:11px">↗</span></div>'
+      ).join("") + "</div>").join("") + "</div>";
+  }
+  function kbPillsHtml(list) {
+    const bs = kbNorm(list);
+    if (!bs.length) return '<div class="po-btnpills" style="margin-top:8px;font-size:13px;color:var(--muted)">🔘 Кнопок под постом нет</div>';
+    return '<div class="po-btnpills" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:13px;font-weight:700">🔘 Кнопки под постом:</span>' +
+      bs.map((b) => '<a href="' + esc(kbUrl(b.url) || "#") + '" target="_blank" rel="noopener" title="' + esc(b.url) + '" style="background:#e7f0fb;color:#1b4f9c;border:1px solid #bcd3f0;border-radius:999px;padding:3px 10px;font-size:13px;text-decoration:none">' + esc(b.text) + (b.full_width === false ? ' <small>(2 в ряд)</small>' : "") + "</a>").join("") + "</div>";
+  }
+  function kbBuilderHtml(list, brand, withSuggest) {
+    const bs = kbNorm(list);
+    return '<div class="po-btnbuilder" data-brand="' + esc(brand || "koleso") + '" style="margin-top:12px;padding:12px;border:1px solid #d8cdbf;border-radius:12px;background:#fffdfa">' +
+      '<div style="font-weight:700;margin-bottom:4px">🔘 Кнопки под постом</div>' +
+      '<div class="kb-small" style="margin-bottom:8px">Кнопки-ссылки под постом в @koleso_uspeha. «Большая» — во всю ширину, «2 в ряд» — две кнопки рядом. Бот подбирает кнопки сам, вы можете их изменить.</div>' +
+      '<div class="po-bb-presets" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
+      kbPresets(brand).map((p, i) => '<button type="button" class="btn ghost sm po-bb-preset" data-i="' + i + '">＋ ' + esc(p.text) + "</button>").join("") +
+      (withSuggest ? '<button type="button" class="btn ghost sm po-bb-suggest">✨ Подобрать кнопки через ИИ</button>' : "") +
+      "</div>" +
+      '<div class="po-bb-list"></div>' +
+      '<div class="kb-row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn ghost sm po-bb-add">➕ Добавить свою кнопку</button><button type="button" class="btn ghost sm po-bb-clear">🗑 Убрать все кнопки</button></div>' +
+      '<div class="po-bb-msg kb-small" style="margin-top:6px"></div>' +
+      '<textarea class="po-bb-data" style="display:none">' + esc(JSON.stringify(bs)) + "</textarea></div>";
+  }
+  function kbGet(builder) {
+    try { return kbNorm(JSON.parse(builder.querySelector(".po-bb-data").value || "[]")); } catch { return []; }
+  }
+  function kbSet(builder, list) { builder.querySelector(".po-bb-data").value = JSON.stringify(kbNorm(list)); kbRenderList(builder); }
+  function kbRenderList(builder) {
+    const bs = kbGet(builder);
+    const box = builder.querySelector(".po-bb-list");
+    box.innerHTML = bs.length ? bs.map((b, i) =>
+      '<div class="po-bb-item" data-i="' + i + '" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;padding:6px;border-radius:8px;background:#f6f1ea">' +
+      '<span style="font-weight:700;min-width:18px">' + (i + 1) + '.</span>' +
+      '<input class="po-bb-text" maxlength="64" placeholder="Текст кнопки" value="' + esc(b.text) + '" style="flex:1 1 180px;min-width:140px">' +
+      '<input class="po-bb-url" placeholder="Ссылка: https://… или @MarinaNew" value="' + esc(b.url) + '" style="flex:2 1 240px;min-width:160px">' +
+      '<select class="po-bb-w" title="Размер кнопки"><option value="1"' + (b.full_width !== false ? " selected" : "") + '>Большая во всю ширину</option><option value="0"' + (b.full_width === false ? " selected" : "") + ">2 в ряд</option></select>" +
+      '<button type="button" class="btn ghost sm po-bb-up" title="Выше">↑</button><button type="button" class="btn ghost sm po-bb-down" title="Ниже">↓</button>' +
+      '<button type="button" class="btn ghost sm po-bb-del" title="Удалить">✕</button></div>').join("")
+      : '<div class="kb-small" style="margin:4px 0">Кнопок пока нет — добавьте готовую или свою.</div>';
+    builder.querySelectorAll(".po-bb-item").forEach((it) => {
+      const i = Number(it.dataset.i);
+      const upd = () => {
+        const cur = kbGet(builder);
+        cur[i] = { text: it.querySelector(".po-bb-text").value, url: it.querySelector(".po-bb-url").value, full_width: it.querySelector(".po-bb-w").value === "1" };
+        builder.querySelector(".po-bb-data").value = JSON.stringify(cur);
+        kbChanged(builder);
+      };
+      it.querySelector(".po-bb-text").oninput = upd;
+      it.querySelector(".po-bb-url").oninput = upd;
+      it.querySelector(".po-bb-w").onchange = upd;
+      it.querySelector(".po-bb-del").onclick = () => { const cur = kbGet(builder); cur.splice(i, 1); kbSet(builder, cur); kbChanged(builder); };
+      it.querySelector(".po-bb-up").onclick = () => { const cur = kbGet(builder); if (i > 0) { [cur[i - 1], cur[i]] = [cur[i], cur[i - 1]]; kbSet(builder, cur); kbChanged(builder); } };
+      it.querySelector(".po-bb-down").onclick = () => { const cur = kbGet(builder); if (i < cur.length - 1) { [cur[i + 1], cur[i]] = [cur[i], cur[i + 1]]; kbSet(builder, cur); kbChanged(builder); } };
+    });
+  }
+  function kbChanged(builder) {
+    if (builder.dataset.new === "1") { newButtons = kbGet(builder); updatePreview(); }
+    const cb = builder._onChange; if (cb) cb(kbGet(builder));
+  }
+  function kbBind(builder) {
+    const brand = builder.dataset.brand;
+    builder.querySelectorAll(".po-bb-preset").forEach((b) => b.onclick = () => {
+      const p = kbPresets(brand)[Number(b.dataset.i)];
+      const cur = kbGet(builder);
+      const m = builder.querySelector(".po-bb-msg");
+      if (cur.some((x) => kbUrl(x.url) === p.url && x.text === p.text)) { m.textContent = "Такая кнопка уже есть."; return; }
+      if (cur.length >= 8) { m.textContent = "Можно не больше 8 кнопок."; return; }
+      cur.push({ text: p.text, url: p.url, full_width: true });
+      kbSet(builder, cur); kbChanged(builder); m.textContent = "";
+    });
+    builder.querySelector(".po-bb-add").onclick = () => {
+      const cur = kbGet(builder);
+      if (cur.length >= 8) { builder.querySelector(".po-bb-msg").textContent = "Можно не больше 8 кнопок."; return; }
+      cur.push({ text: "", url: "", full_width: true });
+      kbSet(builder, cur); kbChanged(builder);
+      const ins = builder.querySelectorAll(".po-bb-text"); if (ins.length) ins[ins.length - 1].focus();
+    };
+    builder.querySelector(".po-bb-clear").onclick = () => { kbSet(builder, []); kbChanged(builder); };
+    const sg = builder.querySelector(".po-bb-suggest");
+    if (sg) sg.onclick = async () => {
+      const m = builder.querySelector(".po-bb-msg");
+      try {
+        sg.disabled = true; m.textContent = "⏳ Подбираю кнопки под тему…";
+        const isNew = builder.dataset.new === "1";
+        const r = await api("/admin/suggest-buttons", { brand, topic: isNew ? $("#poTopic").value.trim() : (builder.dataset.topic || ""), text: isNew ? $("#poText").value.trim() : (builder.dataset.text || "") });
+        kbSet(builder, r.buttons || []); kbChanged(builder);
+        m.textContent = "✅ Кнопки подобраны — можно поправить, удалить или добавить свои.";
+      } catch (e) { m.textContent = "⚠️ " + e.message; } finally { sg.disabled = false; }
+    };
+    kbRenderList(builder);
+  }
+  // Проверка перед сохранением: пустые/неверные ссылки
+  function kbValidate(list) {
+    const out = [];
+    for (const b of list) {
+      const t = String(b.text || "").trim(), u = String(b.url || "").trim();
+      if (!t && !u) continue;
+      if (!t) return { error: "У кнопки со ссылкой «" + u + "» не указан текст." };
+      const n = kbUrl(u);
+      if (!n) return { error: "У кнопки «" + t + "» неверная ссылка. Нужна ссылка вида https://… или @MarinaNew." };
+      out.push({ text: t.slice(0, 64), url: n, full_width: b.full_width !== false });
+    }
+    return { buttons: out };
+  }
+  let newButtons = [];
+
   function fmt(iso) {
     try { return new Date(iso).toLocaleString("ru-RU", { timeZone: "Asia/Almaty", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
     catch { return iso; }
@@ -173,8 +328,11 @@
       '</div>' +
       '<div style="background:#eef4ea;border-radius:12px;padding:8px"><div style="font-size:12px;font-weight:700;color:#2b5278;margin-bottom:4px">Код счастливой жизни · @koleso_uspeha</div>' +
       '<div class="po-text" style="white-space:pre-wrap;word-wrap:break-word;font-size:14px;line-height:1.45;background:#fff;border-radius:10px;padding:8px 10px">' + tgHtml(d.text) + '</div></div>' +
+      kbPreviewHtml(d.buttons) +
+      kbPillsHtml(d.buttons) +
       '<div class="po-audio"></div>' +
       '<div class="po-edit" style="display:none;margin:8px 0"><textarea rows="7" maxlength="' + (d.media === "text" ? 4096 : 1024) + '" style="width:100%">' + esc(d.text) + '</textarea>' +
+      '<div class="po-btnedit"></div>' +
       '<div class="kb-row" style="margin-top:6px"><button type="button" class="btn sm po-save">💾 Сохранить</button><button type="button" class="btn ghost sm po-ecancel">Отмена</button></div></div>' +
       btns +
       (canDel ? '<div class="kb-row" style="margin-top:10px"><button type="button" class="btn ghost sm" data-a="del">🗑️ Удалить</button></div>' : "") +
@@ -227,6 +385,9 @@
   }
 
   function editing() {
+    const ae = document.activeElement;
+    if (ae && ae.closest && (ae.closest(".po-btnbuilder") || ae.closest(".po-edit"))) return true;
+    if (document.querySelector(".po-card .po-edit:not([style*='none'])")) return true;
     return !!document.querySelector(".po-edit:not([style*='none']) textarea:focus") || !!document.querySelector(".po-card .po-edit textarea:focus");
   }
 
@@ -235,6 +396,13 @@
       el.querySelector(".po-text").style.display = "none";
       el.querySelector(".po-edit").style.display = "";
       el.querySelector(".po-edit textarea").focus();
+      const be = el.querySelector(".po-btnedit");
+      if (be) {
+        be.innerHTML = kbBuilderHtml(d.buttons, d.brand === "vnutrikod" ? "vnutrikod" : "koleso", true);
+        const bb = be.querySelector(".po-btnbuilder");
+        bb.dataset.topic = d.topic || ""; bb.dataset.text = d.text || "";
+        kbBind(bb);
+      }
       el.querySelector(".po-ecancel").onclick = () => {
         el.querySelector(".po-edit").style.display = "none";
         el.querySelector(".po-text").style.display = "";
@@ -242,12 +410,19 @@
       el.querySelector(".po-save").onclick = async () => {
         const text = el.querySelector(".po-edit textarea").value.trim();
         if (text.length < 5) return msg("Текст слишком короткий.", true);
+        const bbEl = el.querySelector(".po-btnedit .po-btnbuilder");
+        const payload = { id: d.id, text };
+        if (bbEl) {
+          const v = kbValidate(kbGet(bbEl));
+          if (v.error) return msg(v.error, true);
+          payload.buttons = v.buttons;
+        }
         try {
           msg("Сохраняю…");
-          const er = await api("/admin/edit", { id: d.id, text });
+          const er = await api("/admin/edit", payload);
           if (er.draft) { const i = drafts.findIndex((x) => x.id === d.id); if (i >= 0) drafts[i] = er.draft; }
           render();
-          msg("✏️ Текст обновлён и синхронизирован с Telegram.");
+          msg("✏️ Текст и кнопки обновлены и синхронизированы с Telegram.");
         } catch (e) { msg(e.message, true); }
       };
       return;
@@ -289,7 +464,7 @@
       if (!quiet) msg("Загружаю…");
       const j = await api("/admin/drafts");
       const nd = j.drafts || [];
-      const sig = JSON.stringify([nd.map((d) => [d.id, d.status, d.text, d.has_media, d.has_audio, d.publish_at, d.link, d.audio_error]), !!j.auto_approve]);
+      const sig = JSON.stringify([nd.map((d) => [d.id, d.status, d.text, d.has_media, d.has_audio, d.publish_at, d.link, d.audio_error, d.buttons]), !!j.auto_approve]);
       autoApprove = !!j.auto_approve;
       botReady = !!j.bot_configured;
       ghReady = !!j.gh_configured;
@@ -337,6 +512,8 @@
     const hasMedia = !!f;
     const tb = $("#poPvText");
     tb.innerHTML = text.trim() ? tgHtml(text) : '<span style="color:#9aa">Здесь появится текст поста — нажмите «✨ Создать пост» или напишите свой…</span>';
+    const pb = $("#poPvButtons");
+    if (pb) pb.innerHTML = kbPreviewHtml(newButtons);
     const c = $("#poPvCount");
     const n = plainLen(text), lim = hasMedia ? 1024 : 4096;
     c.innerHTML = text ? "Символов: " + n + " из " + lim + (hasMedia ? " (подпись к фото/видео)" : "") +
@@ -426,6 +603,7 @@
       if (cur) undoStack.push(cur);
       $("#poText").value = r.text || "";
       if (r.topic && (!topic || r.random)) { $("#poTopic").value = r.topic; }
+      if (Array.isArray(r.buttons)) { newButtons = kbNorm(r.buttons); const nb = $("#poButtons .po-btnbuilder"); if (nb) kbSet(nb, newButtons); }
       lastGenTopic = $("#poTopic").value.trim();
       updatePreview();
       const sec = ((Date.now() - t0) / 1000).toFixed(1);
@@ -513,6 +691,13 @@
     };
     ["#poText", "#poTopic", "#poWhen"].forEach((s) => { const e = $(s); if (e) e.addEventListener("input", updatePreview); });
     ["#poImage", "#poFormat", "#poWhen"].forEach((s) => { const e = $(s); if (e) e.addEventListener("change", updatePreview); });
+    const pbWrap = $("#poButtons");
+    if (pbWrap) {
+      pbWrap.innerHTML = kbBuilderHtml([], "koleso", true);
+      const nb = pbWrap.querySelector(".po-btnbuilder");
+      nb.dataset.new = "1";
+      kbBind(nb);
+    }
     updatePreview();
     $("#poCreate").onclick = async () => {
       const delivery = (document.querySelector('input[name="poDelivery"]:checked') || { value: "review" }).value;
@@ -523,6 +708,12 @@
         format: "photo",
         delivery,
       };
+      {
+        const nb = $("#poButtons .po-btnbuilder");
+        const v = kbValidate(nb ? kbGet(nb) : newButtons);
+        if (v.error) { msg(v.error, true); return; }
+        body.buttons = v.buttons;
+      }
       if (!body.text) { msg("Сначала нажмите «✨ Создать пост» (или напишите свой текст).", true); gmsg("Сначала нажмите «✨ Создать пост» — ИИ напишет текст, и его можно будет проверить перед отправкой.", true); $("#poGen").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (delivery === "schedule") {
         const v = $("#poWhen").value;
@@ -545,6 +736,7 @@
           setTimeout(() => refresh(true), 90000);
         }
         $("#poText").value = ""; $("#poTopic").value = ""; $("#poImage").value = ""; undoStack = []; lastGenTopic = null; gmsg("");
+        newButtons = []; const nbx = $("#poButtons .po-btnbuilder"); if (nbx) kbSet(nbx, []);
         updatePreview();
         refresh(true);
       } catch (err) { msg(err.message, true); } finally { $("#poCreate").disabled = false; }

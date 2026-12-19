@@ -130,6 +130,187 @@ function isReviewer(env, from) {
   return extra.includes(String(from.id));
 }
 
+
+/* ---------- Кнопки-ссылки под постом в канале (inline URL-кнопки) ---------- */
+const SITE_KOLESO = "https://avtomaster24bot-lab.github.io/koleso-uspeha/";
+const SITE_VNUTRIKOD = "https://avtomaster24bot-lab.github.io/vnutrikod/";
+const MARINA_TG = "https://t.me/MarinaNew";
+
+function normalizeButtonUrl(u) {
+  let s = String(u || "").trim().replace(/^[<([]+|[>)\],.]+$/g, "");
+  if (!s) return "";
+  if (/^@[A-Za-z0-9_]{4,32}$/.test(s)) return "https://t.me/" + s.slice(1);
+  if (/^(t\.me|telegram\.me)\//i.test(s)) s = "https://" + s;
+  if (!/^https?:\/\//i.test(s)) {
+    if (/^[\w.-]+\.[a-z]{2,}([/:?#]|$)/i.test(s)) s = "https://" + s;
+    else return "";
+  }
+  try {
+    const url = new URL(s);
+    if (!/^https?:$/.test(url.protocol) || !url.hostname || !url.hostname.includes(".")) return "";
+    return url.toString().slice(0, 2000);
+  } catch { return ""; }
+}
+
+// Приводит список кнопок / рядов / {inline_keyboard} к [{text, url, full_width}]
+function normalizePostButtons(raw) {
+  const out = [];
+  const push = (b, pair) => {
+    if (Array.isArray(b)) { b.forEach((x) => push(x, b.length > 1)); return; }
+    if (!b || typeof b !== "object") return;
+    const text = String(b.text || "").trim().slice(0, 64);
+    const url = normalizeButtonUrl(b.url);
+    if (!text || !url) return;
+    const fw = b.full_width;
+    const full = fw === undefined || fw === null ? !pair : !(fw === false || fw === "false" || fw === 0 || fw === "0");
+    out.push({ text, url, full_width: full });
+  };
+  if (raw && !Array.isArray(raw) && Array.isArray(raw.inline_keyboard)) raw = raw.inline_keyboard;
+  if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = []; } }
+  if (Array.isArray(raw)) raw.forEach((b) => push(b, false));
+  return out.slice(0, 8);
+}
+
+// full_width: true (по умолчанию) — большая кнопка на своём ряду; две подряд full_width: false — рядом
+function buttonsToKeyboard(list) {
+  const rows = [];
+  let pending = null;
+  for (const b of normalizePostButtons(list)) {
+    const cell = { text: b.text, url: b.url };
+    if (b.full_width) {
+      if (pending) { rows.push([pending]); pending = null; }
+      rows.push([cell]);
+    } else if (pending) { rows.push([pending, cell]); pending = null; }
+    else pending = cell;
+  }
+  if (pending) rows.push([pending]);
+  return rows;
+}
+
+function channelMarkup(d) {
+  const rows = buttonsToKeyboard(d && d.buttons);
+  return rows.length ? { inline_keyboard: rows } : null;
+}
+
+function buttonsListText(d) {
+  const bs = normalizePostButtons(d && d.buttons);
+  if (!bs.length) return "";
+  return "🔘 Кнопки под постом:\n" + bs.map((b) => "• " + b.text + " → " + b.url + (b.full_width ? "" : " (2 в ряд)")).join("\n");
+}
+
+// Текст черновика для проверяющих: сам пост + статус + список кнопок под постом
+function reviewerText(d, suffix, limit) {
+  const bl = buttonsListText(d);
+  const tail = (suffix ? "\n\n" + suffix : "") + (bl ? "\n\n" + bl : "");
+  let body = String(d.text || "");
+  if (body.length + tail.length > limit) body = body.slice(0, Math.max(0, limit - tail.length - 1)).trimEnd() + "…";
+  return body + tail;
+}
+
+function buttonPresets(brand) {
+  const k = normalizeBrand(brand, "koleso") === "koleso";
+  const site = k ? SITE_KOLESO : SITE_VNUTRIKOD;
+  return {
+    consult: { text: "💬 Записаться на консультацию", url: MARINA_TG, full_width: true },
+    training: { text: "🎓 Записаться на тренинг", url: site + "katalog/?format=trening", full_width: true },
+    test: { text: "🧭 Пройти тест / диагностику", url: site + "diagnostika/", full_width: true },
+    materials: k
+      ? { text: "📥 Полезные материалы / База знаний", url: SITE_KOLESO + "baza.html", full_width: true }
+      : { text: "📥 Полезные материалы", url: SITE_VNUTRIKOD + "podarki/", full_width: true },
+  };
+}
+
+function topicUrlFor(t, brand) {
+  if (!t) return "";
+  const id = String(t.id || "");
+  const ko = { lila: "igra/lila/", psihologam: "dlya-psihologov/" };
+  if (brand === "koleso") {
+    if (id.startsWith("znaniya-")) return "baza.html";
+    if (ko[id]) return ko[id];
+    if (id.startsWith("modul-")) {
+      const m = { "modul-1": "modul/1-tango-s-dengami/", "modul-2": "modul/2-skvoz-strahi/", "modul-3": "modul/3-vyhod-iz-zamknutogo-kruga/", "modul-4": "modul/4-moj-produkt/", "modul-5": "modul/5-v-ritme-uspeha/", "modul-6": "modul/6-kvantovyj-skachok/" };
+      return m[id] || "katalog/";
+    }
+  } else if (id.startsWith("modul-")) {
+    const m = { "modul-1": "modul/1-tango-s-dengami/", "modul-2": "modul/2-skvoz-strahi/", "modul-3": "modul/3-vyhod-iz-zamknutogo-kruga/", "modul-4": "modul/4-moj-produkt/", "modul-5": "modul/5-v-ritme-uspeha/", "modul-6": "modul/6-kvantovyj-skachok/" };
+    return m[id] || "";
+  }
+  const m = id.match(/^(znaniya|mini|trening|marafon)-(.+)$/);
+  if (m) return m[1] + "/" + m[2] + "/";
+  return id ? id + "/" : "";
+}
+
+function suggestPostButtons(brandRaw, topic, text) {
+  const brand = normalizeBrand(brandRaw, "koleso");
+  const site = brand === "koleso" ? SITE_KOLESO : SITE_VNUTRIKOD;
+  let t = findTopic(topic);
+  if (!t && topic) {
+    const n = String(topic).trim().toLowerCase();
+    t = TOPICS.find((x) => n.length > 6 && n.includes(x.title.toLowerCase().replace(/[«»]/g, ""))) || null;
+  }
+  const all = (String(topic || "") + " " + String(text || "").slice(0, 800)).toLowerCase();
+  const kind = t ? t.kind : "";
+  const rel = topicUrlFor(t, brand);
+  let first;
+  if (kind === "Диагностика" || (!t && /\bтест|диагност/.test(all))) {
+    first = { text: "🧭 Пройти тест / диагностику", url: site + "diagnostika/" };
+  } else if (["Тренинг", "Мини-тренинг", "Модуль", "Марафон", "Программа"].includes(kind) && rel) {
+    first = { text: "🎓 Подробнее о тренинге", url: site + rel };
+  } else if (kind === "Индивидуально") {
+    first = { text: "🌿 Индивидуальная работа с Мариной", url: site + "individualno/" };
+  } else if (kind === "Клуб") {
+    first = { text: "🌿 Подробнее о клубе", url: site + "klub/" };
+  } else if (/материал|скачать|чек-лист|база знани|полезн/.test(all) || (brand === "koleso" && (!t || kind === "Статья"))) {
+    first = brand === "koleso"
+      ? { text: "📥 Открыть базу знаний / материалы", url: SITE_KOLESO + "baza.html" }
+      : { text: "📥 Полезные материалы", url: SITE_VNUTRIKOD + "podarki/" };
+  } else if (rel) {
+    first = { text: "🌿 Подробнее на сайте", url: site + rel };
+  } else if (!t && /тренинг|записаться на|марафон|модуль/.test(all)) {
+    first = { text: "🎓 Записаться на тренинг", url: site + "katalog/?format=trening" };
+  } else {
+    first = brand === "koleso"
+      ? { text: "🌿 Подробнее на сайте «Код счастливой жизни»", url: site }
+      : { text: "🌀 Подробнее на сайте «Внутрикод»", url: site };
+  }
+  const consult = { text: brand === "koleso" ? "💬 Записаться на консультацию к Марине" : "💬 Записаться к Марине", url: MARINA_TG };
+  return normalizePostButtons([first, consult].map((b) => ({ ...b, full_width: true })));
+}
+
+function buttonsMenu(d) {
+  const id = d.id;
+  const p = buttonPresets(brandMeta(d).id);
+  const rows = [
+    [{ text: "➕ " + p.consult.text, callback_data: "badd:" + id + ":consult" }],
+    [{ text: "➕ " + p.training.text, callback_data: "badd:" + id + ":training" }],
+    [{ text: "➕ " + p.test.text, callback_data: "badd:" + id + ":test" }],
+    [{ text: "➕ " + p.materials.text, callback_data: "badd:" + id + ":materials" }],
+    [{ text: "✨ Подобрать кнопки", callback_data: "bsug:" + id }, { text: "✍️ Своя кнопка", callback_data: "bcust:" + id }],
+  ];
+  const bs = normalizePostButtons(d.buttons);
+  if (bs.length) {
+    rows.push(bs.map((b, i) => ({ text: "✕ " + (i + 1), callback_data: "bdel:" + id + ":" + i })).slice(0, 8));
+    rows.push([{ text: "🗑 Убрать кнопки", callback_data: "bclr:" + id }]);
+  }
+  rows.push([{ text: "⬅️ Готово", callback_data: "bdone:" + id }]);
+  return { inline_keyboard: rows };
+}
+
+function buttonsMenuText(d) {
+  const bs = normalizePostButtons(d.buttons);
+  return "🔘 Кнопки под постом «" + (d.topic || "без темы") + "» (" + brandMeta(d).tag + ")\n\n" +
+    (bs.length ? bs.map((b, i) => (i + 1) + ". " + b.text + " → " + b.url + (b.full_width ? "" : " (2 в ряд)")).join("\n") : "Пока кнопок нет.") +
+    "\n\nНажмите готовую кнопку, чтобы добавить её, или «✍️ Своя кнопка» и пришлите: Название | https://ссылка\nБольшие кнопки идут во всю ширину; сделать «2 в ряд» можно в админке.";
+}
+
+async function saveDraftButtons(env, d, buttons, who) {
+  d.buttons = normalizePostButtons(buttons);
+  d.buttons_edited_at = new Date().toISOString();
+  d.buttons_edited_by = who || "";
+  await kvPut(env, "draft:" + d.id, d);
+  await refreshDraftMessages(env, d, d.status === "scheduled" && d.publish_at ? "⏰ Запланировано: " + fmtAlmaty(d.publish_at) : "");
+}
+
 function buttons(id) {
   return { inline_keyboard: [[
     { text: "✅ Опубликовать", callback_data: "pub:" + id },
@@ -137,6 +318,7 @@ function buttons(id) {
     { text: "❌ Отменить", callback_data: "cancel:" + id },
   ], [
     { text: "✏️ Править", callback_data: "edit:" + id },
+    { text: "🔘 Кнопки", callback_data: "btn:" + id },
   ]] };
 }
 
@@ -258,11 +440,12 @@ async function editDraftCaption(env, d, suffix, keepButtons = false) {
     const method = m.is_text ? "editMessageText" : "editMessageCaption";
     const field = m.is_text ? "text" : "caption";
     const limit = m.is_text ? 4096 : 1024;
+    const bl = buttonsListText(d);
     await tg(env, method, {
       chat_id: m.chat_id,
       message_id: m.message_id,
-      [field]: (d.text + "\n\n" + suffix).slice(0, limit),
-      parse_mode: d.parse_mode || undefined,
+      [field]: bl ? reviewerText(d, suffix, limit) : (d.text + "\n\n" + suffix).slice(0, limit),
+      parse_mode: bl ? undefined : (d.parse_mode || undefined),
       reply_markup: keepButtons ? buttons(d.id) : { inline_keyboard: [] },
     });
   }
@@ -274,12 +457,13 @@ async function refreshDraftMessages(env, d, suffix = "") {
     const method = m.is_text ? "editMessageText" : "editMessageCaption";
     const field = m.is_text ? "text" : "caption";
     const limit = m.is_text ? 4096 : 1024;
-    const body = (suffix ? d.text + "\n\n" + suffix : d.text).slice(0, limit);
+    const body = buttonsListText(d) ? reviewerText(d, suffix, limit) : (suffix ? d.text + "\n\n" + suffix : d.text).slice(0, limit);
+    const blist = !!buttonsListText(d);
     await tg(env, method, {
       chat_id: m.chat_id,
       message_id: m.message_id,
       [field]: body,
-      parse_mode: d.parse_mode || undefined,
+      parse_mode: blist ? undefined : (d.parse_mode || undefined),
       reply_markup: pending ? buttons(d.id) : { inline_keyboard: [] },
     });
   }
@@ -289,10 +473,11 @@ async function sendStoredDraft(env, d, chat_id) {
   const img = await env.KV.get("image:" + d.id, "arrayBuffer");
   if (!img) {
     if (d.media === "text") {
+      const bl0 = !!buttonsListText(d);
       const res = await tg(env, "sendMessage", {
         chat_id,
-        text: d.text,
-        parse_mode: d.parse_mode || undefined,
+        text: bl0 ? reviewerText(d, "", 4096) : d.text,
+        parse_mode: bl0 ? undefined : (d.parse_mode || undefined),
         reply_markup: buttons(d.id),
       });
       if (res.ok) {
@@ -307,8 +492,9 @@ async function sendStoredDraft(env, d, chat_id) {
   }
   const fd = new FormData();
   fd.append("chat_id", String(chat_id));
-  fd.append("caption", d.text.slice(0, 1024));
-  if (d.parse_mode) fd.append("parse_mode", d.parse_mode);
+  const bl1 = !!buttonsListText(d);
+  fd.append("caption", bl1 ? reviewerText(d, "", 1024) : d.text.slice(0, 1024));
+  if (d.parse_mode && !bl1) fd.append("parse_mode", d.parse_mode);
   fd.append("reply_markup", JSON.stringify(buttons(d.id)));
   const isVideo = d.media === "video";
   if (isVideo) {
@@ -332,9 +518,10 @@ async function sendStoredDraft(env, d, chat_id) {
 
 async function sendDraftTo(env, d, chat_id) {
   if (d.media === "text" && !d.file_id) return sendStoredDraft(env, d, chat_id);
+  const bl2 = !!buttonsListText(d);
   const res = d.media === "video"
-    ? await tg(env, "sendVideo", { chat_id, video: d.file_id, caption: d.text.slice(0, 1024), parse_mode: d.parse_mode || undefined, supports_streaming: true, reply_markup: buttons(d.id) })
-    : await tg(env, "sendPhoto", { chat_id, photo: d.file_id, caption: d.text.slice(0, 1024), parse_mode: d.parse_mode || undefined, reply_markup: buttons(d.id) });
+    ? await tg(env, "sendVideo", { chat_id, video: d.file_id, caption: bl2 ? reviewerText(d, "", 1024) : d.text.slice(0, 1024), parse_mode: bl2 ? undefined : (d.parse_mode || undefined), supports_streaming: true, reply_markup: buttons(d.id) })
+    : await tg(env, "sendPhoto", { chat_id, photo: d.file_id, caption: bl2 ? reviewerText(d, "", 1024) : d.text.slice(0, 1024), parse_mode: bl2 ? undefined : (d.parse_mode || undefined), reply_markup: buttons(d.id) });
   if (res.ok) {
     d.messages = d.messages || [];
     d.messages.push({ chat_id: String(chat_id), message_id: res.result.message_id });
@@ -388,6 +575,7 @@ function draftView(d) {
     manual: !!d.manual, replaces: d.replaces || null, edited_at: d.edited_at || "",
     recipients: (d.messages || []).length, has_media: !!(d.file_id || d.has_stored_media),
     has_audio: !!(d.has_audio || d.audio_file_id), audio_sent: !!d.channel_audio_message_id, audio_error: d.audio_error || "",
+    buttons: normalizePostButtons(d.buttons),
   };
 }
 
@@ -422,12 +610,15 @@ async function publishDraft(env, d, who) {
   const channel = env.CHANNEL || "@koleso_uspeha";
   let res;
 
+  // Старые черновики (созданные до появления кнопок) получают подобранные кнопки при публикации
+  if (!Array.isArray(d.buttons)) d.buttons = suggestPostButtons(brandMeta(d).id, d.topic, d.text);
+  const postMarkup = channelMarkup(d);
   if (d.media === "text" && !d.file_id) {
-    res = await tg(env, "sendMessage", { chat_id: channel, text: d.text, parse_mode: d.parse_mode || undefined });
+    res = await tg(env, "sendMessage", { chat_id: channel, text: d.text, parse_mode: d.parse_mode || undefined, reply_markup: postMarkup || undefined });
   } else if (d.file_id) {
     res = d.media === "video"
-      ? await tg(env, "sendVideo", { chat_id: channel, video: d.file_id, caption: d.text.slice(0, 1024), parse_mode: d.parse_mode || undefined, supports_streaming: true })
-      : await tg(env, "sendPhoto", { chat_id: channel, photo: d.file_id, caption: d.text.slice(0, 1024), parse_mode: d.parse_mode || undefined });
+      ? await tg(env, "sendVideo", { chat_id: channel, video: d.file_id, caption: d.text.slice(0, 1024), parse_mode: d.parse_mode || undefined, supports_streaming: true, reply_markup: postMarkup || undefined })
+      : await tg(env, "sendPhoto", { chat_id: channel, photo: d.file_id, caption: d.text.slice(0, 1024), parse_mode: d.parse_mode || undefined, reply_markup: postMarkup || undefined });
   } else {
     const buf = await env.KV.get("image:" + d.id, "arrayBuffer");
     if (!buf) {
@@ -438,6 +629,7 @@ async function publishDraft(env, d, who) {
     fd.append("chat_id", channel);
     fd.append("caption", d.text.slice(0, 1024));
     if (d.parse_mode) fd.append("parse_mode", d.parse_mode);
+    if (postMarkup) fd.append("reply_markup", JSON.stringify(postMarkup));
     if (d.media === "video") {
       fd.append("video", new Blob([buf], { type: "video/mp4" }), "post.mp4");
       fd.append("supports_streaming", "true");
@@ -470,13 +662,14 @@ async function publishDraft(env, d, who) {
     };
     const audioFilename = d.audio_filename || bm.audio_filename;
     let ar = { ok: false };
-    if (d.audio_file_id) ar = await tg(env, "sendAudio", { chat_id: channel, audio: d.audio_file_id, ...audioMeta });
+    if (d.audio_file_id) ar = await tg(env, "sendAudio", { chat_id: channel, audio: d.audio_file_id, ...audioMeta, reply_markup: postMarkup || undefined });
     if (!ar.ok && d.has_audio) {
       const abuf = await env.KV.get("audio:" + d.id, "arrayBuffer");
       if (abuf) {
         const afd = new FormData();
         afd.append("chat_id", channel);
         for (const [k, v] of Object.entries(audioMeta)) afd.append(k, String(v));
+        if (postMarkup) afd.append("reply_markup", JSON.stringify(postMarkup));
         afd.append("audio", new Blob([abuf], { type: "audio/mpeg" }), audioFilename);
         ar = await tg(env, "sendAudio", afd, true);
       }
@@ -564,6 +757,7 @@ async function createDirectDraft(env, spec) {
     status: spec.delivery === "schedule" ? "scheduled" : "created",
     messages: [],
     created_at: new Date().toISOString(),
+    buttons: Array.isArray(spec.buttons) ? normalizePostButtons(spec.buttons) : suggestPostButtons(bm.id, spec.topic, spec.text),
   };
   if (/<\/?(b|strong|i|em|u|s)>/i.test(d.text)) d.parse_mode = "HTML";
   if (hasImg) {
@@ -602,6 +796,7 @@ async function createRequest(env, spec) {
       manual: true, delivery: spec.delivery || "review", publish_at: spec.publish_at || "",
       status: spec.delivery === "schedule" ? "scheduled" : "pending",
       messages: [], created_at: new Date().toISOString(),
+      buttons: Array.isArray(spec.buttons) ? normalizePostButtons(spec.buttons) : suggestPostButtons(bm.id, spec.topic, spec.text),
     };
     await kvPut(env, "draft:" + id, d);
     await deliverToReviewers(env, d);
@@ -609,7 +804,7 @@ async function createRequest(env, spec) {
   }
 
   const id = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  await kvPut(env, "req:" + id, { id, created_at: new Date().toISOString(), ...spec });
+  await kvPut(env, "req:" + id, { id, created_at: new Date().toISOString(), ...spec, buttons: Array.isArray(spec.buttons) ? normalizePostButtons(spec.buttons) : undefined });
   const r = await dispatchWorkflow(env, {
     dry_run: "false",
     mode: "create",
@@ -628,7 +823,69 @@ async function onCallback(env, cq) {
   const chat = cq.message && cq.message.chat;
   if (!chat || chat.type !== "private") { await answer("Кнопки работают только в личном чате с ботом.", true); return; }
 
-  const [action, id] = String(cq.data || "").split(":");
+  const [action, id, extra] = String(cq.data || "").split(":");
+
+  if (["btn", "badd", "bsug", "bcust", "bdel", "bclr", "bdone"].includes(action)) {
+    const d = id ? await kvGet(env, "draft:" + id) : null;
+    if (!d) { await answer("Черновик не найден.", true); return; }
+    const editable = ["pending", "scheduled", "waiting_reviewer", "created"].includes(d.status);
+    const showMenu = async (note) => {
+      const text = (note ? note + "\n\n" : "") + buttonsMenuText(d);
+      const r = await tg(env, "editMessageText", { chat_id: chat.id, message_id: cq.message.message_id, text, disable_web_page_preview: true, reply_markup: buttonsMenu(d) });
+      if (!r.ok) await tg(env, "sendMessage", { chat_id: chat.id, text, disable_web_page_preview: true, reply_markup: buttonsMenu(d) });
+    };
+    if (action === "btn") {
+      await tg(env, "sendMessage", { chat_id: chat.id, text: buttonsMenuText(d), disable_web_page_preview: true, reply_markup: editable ? buttonsMenu(d) : undefined });
+      await answer(editable ? "Кнопки под постом" : "Этот черновик уже нельзя править");
+      return;
+    }
+    if (action === "bdone") {
+      await tg(env, "editMessageText", { chat_id: chat.id, message_id: cq.message.message_id, text: "✅ " + buttonsMenuText(d), disable_web_page_preview: true });
+      await answer("Готово");
+      return;
+    }
+    if (!editable) { await answer("Этот черновик уже нельзя править.", true); return; }
+    const who = from.username || String(from.id);
+    if (action === "badd") {
+      const preset = buttonPresets(brandMeta(d).id)[extra];
+      if (!preset) { await answer("Неизвестная кнопка", true); return; }
+      const cur = normalizePostButtons(d.buttons);
+      if (cur.some((b) => b.url === preset.url)) { await answer("Такая кнопка уже есть"); return; }
+      if (cur.length >= 8) { await answer("Можно не больше 8 кнопок", true); return; }
+      await saveDraftButtons(env, d, cur.concat([preset]), who);
+      await showMenu("➕ Добавлено: " + preset.text);
+      await answer("Добавлено");
+      return;
+    }
+    if (action === "bsug") {
+      await saveDraftButtons(env, d, suggestPostButtons(brandMeta(d).id, d.topic, d.text), who);
+      await showMenu("✨ Кнопки подобраны под тему и бренд.");
+      await answer("Подобрано");
+      return;
+    }
+    if (action === "bdel") {
+      const cur = normalizePostButtons(d.buttons);
+      const i = Number(extra);
+      if (!(i >= 0 && i < cur.length)) { await answer("Кнопка не найдена", true); return; }
+      const removed = cur.splice(i, 1)[0];
+      await saveDraftButtons(env, d, cur, who);
+      await showMenu("✕ Убрано: " + removed.text);
+      await answer("Убрано");
+      return;
+    }
+    if (action === "bclr") {
+      await saveDraftButtons(env, d, [], who);
+      await showMenu("🗑 Кнопки убраны — пост выйдет без кнопок.");
+      await answer("Кнопки убраны");
+      return;
+    }
+    if (action === "bcust") {
+      await kvPut(env, "await_button:" + chat.id, { draft_id: id, at: Date.now() });
+      await tg(env, "sendMessage", { chat_id: chat.id, text: "✍️ Пришлите свою кнопку одним сообщением в виде:\nНазвание | https://ссылка\n\nНапример: 📥 Скачать памятку | https://avtomaster24bot-lab.github.io/koleso-uspeha/baza.html\nМожно и так: 💬 Написать Марине | @MarinaNew\nОтмена: /cancel", disable_web_page_preview: true });
+      await answer("Жду кнопку");
+      return;
+    }
+  }
 
   if (action === "mode") {
     const auto = id === "auto";
@@ -868,6 +1125,7 @@ async function handleCommand(env, msg) {
     await env.KV.delete("setkey:" + chat.id);
     await env.KV.delete("edit:" + chat.id);
     await env.KV.delete("await_topic:" + chat.id);
+    await env.KV.delete("await_button:" + chat.id);
     if (hadKey) { await reply("Смена мастер-ключа отменена."); return true; }
     await reply("Действие отменено.");
     return true;
@@ -901,6 +1159,26 @@ async function handleCommand(env, msg) {
     }
     await applyEdit(env, d, text, msg.from.username || String(msg.from.id));
     await reply("✏️ Текст обновлён и синхронизирован с админкой и проверяющими.");
+    return true;
+  }
+
+  // Ожидание своей кнопки после «✍️ Своя кнопка»
+  const waitBtn = await kvGet(env, "await_button:" + chat.id);
+  if (waitBtn && !text.startsWith("/") && text && !/^📋\s*Черновики/i.test(text)) {
+    const d = await kvGet(env, "draft:" + waitBtn.draft_id);
+    if (!d) { await env.KV.delete("await_button:" + chat.id); await reply("Черновик не найден."); return true; }
+    if (!["pending", "scheduled", "waiting_reviewer", "created"].includes(d.status)) { await env.KV.delete("await_button:" + chat.id); await reply("Этот черновик уже нельзя править."); return true; }
+    let label = "", link = "";
+    if (text.includes("|")) { const i = text.indexOf("|"); label = text.slice(0, i).trim(); link = text.slice(i + 1).trim(); }
+    else { const m = text.match(/^(.*?)\s+(\S+)$/s); if (m) { label = m[1].trim(); link = m[2].trim(); } }
+    const url = normalizeButtonUrl(link);
+    if (!label || !url) { await reply("Не понял кнопку. Пришлите в виде: Название | https://ссылка\nНапример: 🎓 Записаться на тренинг | https://avtomaster24bot-lab.github.io/koleso-uspeha/katalog/?format=trening\nОтмена: /cancel"); return true; }
+    await env.KV.delete("await_button:" + chat.id);
+    const cur = normalizePostButtons(d.buttons);
+    if (cur.length >= 8) { await reply("Можно не больше 8 кнопок. Сначала уберите лишние через «🔘 Кнопки»."); return true; }
+    cur.push({ text: label.slice(0, 64), url, full_width: true });
+    await saveDraftButtons(env, d, cur, msg.from.username || String(msg.from.id));
+    await reply("✅ Кнопка добавлена.\n\n" + buttonsMenuText(d), { reply_markup: buttonsMenu(d) });
     return true;
   }
 
@@ -979,9 +1257,13 @@ async function handleCommand(env, msg) {
     }
     const names = { pending: "⏳ ждёт одобрения", scheduled: "⏰ ждёт своего часа", waiting_reviewer: "⏳ ждёт одобрения (проверяющий ещё не нажал /start)", redo_requested: "🔄 готовится новый вариант" };
     const stName = (d) => (names[d.status] || d.status) + (d.status === "scheduled" && d.publish_at ? " — выйдет автоматически " + fmtAlmaty(d.publish_at) : "");
-    const lines = list.map((d) => "• " + brandMeta(d).tag + " · " + d.day + " · " + (d.topic || "без темы") + " · " + stName(d) + (d.media === "video" ? " · видео" : "") + "\n  " + d.text.slice(0, 90).replace(/\n/g, " ") + "…");
+    const lines = list.map((d) => {
+      const bs = normalizePostButtons(d.buttons);
+      return "• " + brandMeta(d).tag + " · " + d.day + " · " + (d.topic || "без темы") + " · " + stName(d) + (d.media === "video" ? " · видео" : "") + "\n  " + d.text.slice(0, 90).replace(/\n/g, " ") + "…" +
+        (bs.length ? "\n  🔘 Кнопки под постом: " + bs.map((b) => b.text).join(" | ") : "");
+    });
     const m = await getMode(env);
-    await reply("📝 Черновики:\n\n" + lines.join("\n") + "\n\nПод каждым черновиком ниже — кнопки «✅ Опубликовать», «✏️ Править», «🔄 Переделать», «❌ Отменить».", { reply_markup: reviewerKeyboard(m.auto_approve) });
+    await reply("📝 Черновики:\n\n" + lines.join("\n") + "\n\nПод каждым черновиком ниже — кнопки «✅ Опубликовать», «✏️ Править», «🔘 Кнопки», «🔄 Переделать», «❌ Отменить».", { reply_markup: reviewerKeyboard(m.auto_approve) });
     for (const d of list.slice(0, 10)) {
       if ((d.messages || []).some((m) => String(m.chat_id) === String(chat.id))) continue;
       if (d.file_id) await sendDraftTo(env, d, chat.id); else await sendStoredDraft(env, d, chat.id);
@@ -1192,6 +1474,11 @@ async function jobApi(req, env, url) {
       delivery: body.delivery || "",
       publish_at: body.publish_at || "",
     };
+    if (Array.isArray(body.buttons)) d.buttons = normalizePostButtons(body.buttons);
+    else {
+      const prevB = d.replaces ? await kvGet(env, "draft:" + d.replaces) : null;
+      d.buttons = prevB && Array.isArray(prevB.buttons) ? normalizePostButtons(prevB.buttons) : suggestPostButtons(d.brand, d.topic, d.text);
+    }
     if (d.replaces && !d.manual) {
       const prev = await kvGet(env, "draft:" + d.replaces);
       if (prev && prev.manual) d.manual = true;
@@ -1554,7 +1841,8 @@ async function generateBrandPost(env, brandRaw, body) {
   const t0 = Date.now();
   const r = await agnesChat(env, [{ role: "system", content: sysPrompt }, { role: "user", content: user }], temp);
   if (!r.ok) return { ok: false, status: 502, error: r.error };
-  return { ok: true, brand, action, topic, random, text: enforceBrandPost(r.text, brand), ms: Date.now() - t0, ai_configured: true };
+  const finalText = enforceBrandPost(r.text, brand);
+  return { ok: true, brand, action, topic, random, text: finalText, buttons: suggestPostButtons(brand, topic, finalText), ms: Date.now() - t0, ai_configured: true };
 }
 
 async function adminGenerateText(env, body, cors) {
@@ -1567,7 +1855,7 @@ async function adminGenerateText(env, body, cors) {
 async function adminApi(req, env, url) {
   const cors = {
     "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
   };
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -1585,12 +1873,33 @@ async function adminApi(req, env, url) {
   const path = url.pathname;
   if (path.startsWith("/admin/hero-")) { const hr = await heroAdmin(req, env, url, cors); if (hr) return hr; }
   let body = {};
-  if (req.method === "POST") { try { body = await req.json(); } catch {} }
+  if (req.method === "POST" || req.method === "PATCH") { try { body = await req.json(); } catch {} }
 
 
   if (path === "/admin/sync" && req.method === "POST") return adminSync(env, body, cors);
 
   if (path === "/admin/generate-text" && req.method === "POST") return adminGenerateText(env, body, cors);
+  if (path === "/admin/suggest-buttons" && req.method === "POST") {
+    const brand = normalizeBrand(body.brand, "koleso");
+    return json({ ok: true, brand, buttons: suggestPostButtons(brand, body.topic, body.text), presets: buttonPresets(brand) }, 200, cors);
+  }
+  if (path === "/admin/button-presets" && req.method === "GET") {
+    return json({ ok: true, koleso: buttonPresets("koleso"), vnutrikod: buttonPresets("vnutrikod") }, 200, cors);
+  }
+  const bm = path.match(/^\/admin\/draft\/([A-Za-z0-9_-]+)\/?$/);
+  if (bm && (req.method === "PATCH" || req.method === "POST")) {
+    const d = await kvGet(env, "draft:" + bm[1]);
+    if (!d) return json({ ok: false, error: "Черновик не найден" }, 404, cors);
+    if (!["pending", "scheduled", "waiting_reviewer", "created"].includes(d.status)) return json({ ok: false, error: "Этот черновик уже нельзя править" }, 400, cors);
+    if (typeof body.text === "string" && body.text.trim()) {
+      const t = body.text.trim();
+      const maxLen = d.media === "text" ? 4096 : 1024;
+      if (t.length < 5 || t.length > maxLen) return json({ ok: false, error: "Текст должен быть от 5 до " + maxLen + " символов" }, 400, cors);
+      await applyEdit(env, d, t, "admin");
+    }
+    if (Array.isArray(body.buttons)) await saveDraftButtons(env, d, body.buttons, "admin");
+    return json({ ok: true, draft: draftView(d) }, 200, cors);
+  }
   if (path === "/admin/topics" && req.method === "GET") return json({ ok: true, ai_configured: !!env.AGNES_API_KEY, gh_configured: !!env.GH_DISPATCH_TOKEN, topics: TOPICS.map((t) => ({ g: t.g, title: t.title, kind: t.kind })) }, 200, cors);
 
   if (path === "/admin/drafts" && req.method === "GET") {
@@ -1658,8 +1967,14 @@ async function adminApi(req, env, url) {
     if (!["pending", "scheduled", "waiting_reviewer", "created"].includes(d.status)) return json({ ok: false, error: "Этот черновик уже нельзя править" }, 400, cors);
     const t = String(body.text || "").trim();
     const maxLen = d.media === "text" ? 4096 : 1024;
+    const hasButtons = Array.isArray(body.buttons);
+    if (!t && hasButtons) {
+      await saveDraftButtons(env, d, body.buttons, "admin");
+      return json({ ok: true, draft: draftView(d) }, 200, cors);
+    }
     if (t.length < 5 || t.length > maxLen) return json({ ok: false, error: "Текст должен быть от 5 до " + maxLen + " символов" }, 400, cors);
     await applyEdit(env, d, t, "admin");
+    if (hasButtons) await saveDraftButtons(env, d, body.buttons, "admin");
     return json({ ok: true, draft: draftView(d) }, 200, cors);
   }
 
@@ -1705,7 +2020,9 @@ async function adminApi(req, env, url) {
       delivery, format,
       publish_at: delivery === "schedule" ? String(body.publish_at || "") : "",
       by: "admin",
+      brand: normalizeBrand(body.brand, "koleso"),
     };
+    if (Array.isArray(body.buttons)) spec.buttons = normalizePostButtons(body.buttons);
     if (!spec.topic && !spec.text) return json({ ok: false, error: "Укажите тему или текст поста" }, 400, cors);
     const r = await createRequest(env, spec);
     return json(r, r.ok ? 200 : 400, cors);
